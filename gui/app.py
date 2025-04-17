@@ -1,20 +1,21 @@
 import tkinter as tk
+from tkinter import ttk
 
 class App:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title("Youtuber Downloader")
         self.setScreen()
-        # self.root.geometry("800x600+0+0")
-        self.root.resizable(False, False)
 
-        self.frame = tk.Frame(self.root)
-        self.frame.pack(fill=tk.BOTH, expand=True)
+        self.setMainFrame()
+        self.setInputFrame()
+        self.listUrlFrame()
+        self.setProcessedUrlFrame()
 
-        self.label = tk.Label(self.frame, text="Hello, World!")
+        self.label = tk.Label(self.mainFrame, text="Hello, World!")
         self.label.pack()
 
-        self.button = tk.Button(self.frame, text="Click Me!", command=self.on_button_click)
+        self.button = tk.Button(self.mainFrame, text="Click Me!", command=self.on_button_click)
         self.button.pack()
 
     def on_button_click(self):
@@ -28,3 +29,111 @@ class App:
         screenX = screen_width // 2 - width // 2
         screenY = screen_height // 2 - height //2
         self.root.geometry(f"{width}x{height}+{screenX}+{screenY}")
+        self.root.resizable(False, False)
+
+    def setMainFrame(self):
+        self.mainFrame = tk.Frame(self.root, bd=2, relief="solid")
+        self.mainFrame.pack(fill=tk.BOTH, expand=True)
+
+    def setInputFrame(self):
+        self.inputFrame = tk.Frame(self.mainFrame, width=200, background="red", height=100)
+        self.inputFrame.pack(padx=0, pady=0)
+
+        labelUrl = tk.Label(self.inputFrame, text="Url:")
+        labelUrl.pack(side=tk.LEFT, padx=(0,20))
+
+        inputUrl = tk.Entry(self.inputFrame, width=75)
+        inputUrl.pack(side=tk.LEFT, padx=(0, 20))
+
+        addUrlBtn = tk.Button(self.inputFrame, text="Add url")
+        addUrlBtn.pack(side=tk.LEFT)
+
+    def listUrlFrame(self):
+        labelFrame = tk.LabelFrame(self.mainFrame, text="List urls", padx=10, pady=10, labelanchor="nw")
+        labelFrame.pack(padx=20, pady=20, expand=True)
+
+        tableFrame = tk.Frame(labelFrame)
+        tableFrame.pack(fill="both")
+
+        columns= ("Selection", "Option", "Size", "mp3", "url", "title")
+
+        tree = ttk.Treeview(tableFrame, columns=columns, show="headings")
+
+        # Setting columns name
+        tree.heading("Selection", text="Selection")
+        tree.heading("Option", text="Option")
+        tree.heading("Size", text="Size")
+        tree.heading("mp3", text="mp3")
+        tree.heading("url", text="url")
+        tree.heading("title", text="title")
+
+        #Setting rows
+        tree.insert("", tk.END, values=("Juan", 30, "juan@mail.com","asdasdasdasd","asdasdasdasda"))
+        tree.insert("", tk.END, values=("Ana", 25, "ana@mail.com","asdasdasdasd","asdasdasdasda"))
+
+        #Scrollbar
+        scroll = ttk.Scrollbar(tableFrame, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=scroll.set)
+
+        scrollHorizontal = ttk.Scrollbar(tableFrame, orient="horizontal", command=tree.xview)
+        tree.configure(xscrollcommand=scrollHorizontal.set)
+
+        #pack
+        # tree.pack(side="left",fill="both", expand=True)
+        # scroll.pack(side="right", fill="y")
+        # scrollHorizontal.pack(side="bottom", fill="x")
+
+        tree.grid(row=0, column=0, sticky="nsew")
+        scroll.grid(row=0, column=1, sticky="ns")
+        scrollHorizontal.grid(row=1, column=0, sticky="ew")
+
+
+        # Expansión dinámica de celdas
+        tableFrame.rowconfigure(0, weight=1)
+        tableFrame.columnconfigure(0, weight=1)
+
+    def setProcessedUrlFrame(self):
+        labelFrame = tk.LabelFrame(self.mainFrame, text="Processed urls", padx=10, pady=10, labelanchor="nw")
+        labelFrame.pack(padx=20, pady=20, fill= "both", expand=True)
+        tableFrame = tk.Frame(labelFrame)
+        tableFrame.pack(fill="both")
+
+        columns= ("Selection", "Option", "Size", "mp3", "url", "title")
+
+        tree = ttk.Treeview(tableFrame, columns=columns, show="headings")
+
+        # Setting columns name
+        tree.heading("Selection", text="Selection")
+        tree.heading("Option", text="Option")
+        tree.heading("Size", text="Size")
+        tree.heading("mp3", text="mp3")
+        tree.heading("url", text="url")
+        tree.heading("title", text="title")
+
+        #Setting rows
+        tree.insert("", tk.END, values=("Juan", 30, "juan@mail.com","asdasdasdasd","asdasdasdasda"))
+        tree.insert("", tk.END, values=("Ana", 25, "ana@mail.com","asdasdasdasd","asdasdasdasda"))
+
+        #Scrollbar
+        scroll = ttk.Scrollbar(tableFrame, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=scroll.set)
+
+        scrollHorizontal = ttk.Scrollbar(tableFrame, orient="horizontal", command=tree.xview)
+        tree.configure(xscrollcommand=scrollHorizontal.set)
+
+        #pack
+        # tree.pack(side="left",fill="both", expand=True)
+        # scroll.pack(side="right", fill="y")
+        # scrollHorizontal.pack(side="bottom", fill="x")
+
+        tree.grid(row=0, column=0, sticky="nsew")
+        scroll.grid(row=0, column=1, sticky="ns")
+        scrollHorizontal.grid(row=1, column=0, sticky="ew")
+
+
+        # Expansión dinámica de celdas
+        tableFrame.rowconfigure(0, weight=1)
+        tableFrame.columnconfigure(0, weight=1)
+
+
+        
