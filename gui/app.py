@@ -23,7 +23,7 @@ class App:
 
     def setScreen(self):
         width = 800
-        height = 600
+        height = 800
         screen_width = self.root.winfo_screenwidth()
         screen_height = self.root.winfo_screenheight()
         screenX = screen_width // 2 - width // 2
@@ -36,23 +36,28 @@ class App:
         self.mainFrame.pack(fill=tk.BOTH, expand=True)
 
     def setInputFrame(self):
-        self.inputFrame = tk.Frame(self.mainFrame, width=200, background="red", height=100)
-        self.inputFrame.pack(padx=0, pady=0)
+        self.inputFrame = tk.Frame(self.mainFrame, width=200, height=100, padx=10, pady=10)
+        self.inputFrame.pack(padx=20, pady=50, fill="both")
 
         labelUrl = tk.Label(self.inputFrame, text="Url:")
-        labelUrl.pack(side=tk.LEFT, padx=(0,20))
+        labelUrl.grid(column=0, row=0, padx=(0,10))
+        # labelUrl.pack(side=tk.LEFT, padx=(0,20), fill="both")
 
-        inputUrl = tk.Entry(self.inputFrame, width=75)
-        inputUrl.pack(side=tk.LEFT, padx=(0, 20))
+        inputUrl = tk.Entry(self.inputFrame, background="white")
+        inputUrl.grid(column=1, row=0, sticky="ew")
+        # inputUrl.pack(side=tk.LEFT, padx=(0, 20), fill="both")
 
         addUrlBtn = tk.Button(self.inputFrame, text="Add url")
-        addUrlBtn.pack(side=tk.LEFT)
+        addUrlBtn.grid(row=0, column=2, padx=(10,0))
+
+        self.inputFrame.columnconfigure(1, weight=1)
+        # addUrlBtn.pack(side=tk.LEFT, fill="both")
 
     def listUrlFrame(self):
-        labelFrame = tk.LabelFrame(self.mainFrame, text="List urls", padx=10, pady=10, labelanchor="nw")
-        labelFrame.pack(padx=20, pady=20, expand=True)
+        self.labelUrlFrame = tk.LabelFrame(self.mainFrame, text="List urls", padx=10, pady=10, labelanchor="nw")
+        self.labelUrlFrame.pack(padx=20, pady=20, expand=True)
 
-        tableFrame = tk.Frame(labelFrame)
+        tableFrame = tk.Frame(self.labelUrlFrame)
         tableFrame.pack(fill="both")
 
         columns= ("Selection", "Option", "Size", "mp3", "url", "title")
@@ -78,19 +83,30 @@ class App:
         scrollHorizontal = ttk.Scrollbar(tableFrame, orient="horizontal", command=tree.xview)
         tree.configure(xscrollcommand=scrollHorizontal.set)
 
-        #pack
-        # tree.pack(side="left",fill="both", expand=True)
-        # scroll.pack(side="right", fill="y")
-        # scrollHorizontal.pack(side="bottom", fill="x")
-
         tree.grid(row=0, column=0, sticky="nsew")
         scroll.grid(row=0, column=1, sticky="ns")
         scrollHorizontal.grid(row=1, column=0, sticky="ew")
 
-
         # Expansión dinámica de celdas
         tableFrame.rowconfigure(0, weight=1)
         tableFrame.columnconfigure(0, weight=1)
+
+        self.setButtonsUrlFrame()
+
+    def setButtonsUrlFrame(self):
+        buttonsFrame = tk.Frame(self.labelUrlFrame)
+        buttonsFrame.pack(fill="x")  # ocupa todo el ancho
+        btnExplorer = tk.Button(buttonsFrame, text="Abrir Carpeta")
+        btnExplorer.grid(row=1, column=0, padx=10, pady=10, sticky="nsew" )
+
+        btnDownload = tk.Button(buttonsFrame, text="Descargar videos")
+        btnDownload.grid(row=1, column=1, padx=10, pady=10, sticky="nsew" )
+
+        btnCleanURL = tk.Button(buttonsFrame, text="Limpiar Url procesadas")
+        btnCleanURL.grid(row=1, column=2, padx=10, pady=10, sticky="nsew" )
+
+        buttonsFrame.columnconfigure((0,1,2), weight=1)
+
 
     def setProcessedUrlFrame(self):
         labelFrame = tk.LabelFrame(self.mainFrame, text="Processed urls", padx=10, pady=10, labelanchor="nw")
@@ -121,15 +137,9 @@ class App:
         scrollHorizontal = ttk.Scrollbar(tableFrame, orient="horizontal", command=tree.xview)
         tree.configure(xscrollcommand=scrollHorizontal.set)
 
-        #pack
-        # tree.pack(side="left",fill="both", expand=True)
-        # scroll.pack(side="right", fill="y")
-        # scrollHorizontal.pack(side="bottom", fill="x")
-
         tree.grid(row=0, column=0, sticky="nsew")
         scroll.grid(row=0, column=1, sticky="ns")
         scrollHorizontal.grid(row=1, column=0, sticky="ew")
-
 
         # Expansión dinámica de celdas
         tableFrame.rowconfigure(0, weight=1)
