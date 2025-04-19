@@ -7,7 +7,7 @@ class App:
         self.root.title("Youtuber Downloader")
         self.list_download = []
         self.treeProcessed = []
-        self.inputUrlValue = tk.StringVar()
+        self.input_url_value = tk.StringVar()
         self.set_screen()
         self.set_main_frame()
         self.set_input_frame()
@@ -35,7 +35,7 @@ class App:
         labelUrl = tk.Label(self.inputFrame, text="Url:")
         labelUrl.grid(column=0, row=0, padx=(0,10))
 
-        inputUrl = tk.Entry(self.inputFrame, background="white", textvariable=self.inputUrlValue)
+        inputUrl = tk.Entry(self.inputFrame, background="white", textvariable=self.input_url_value)
         inputUrl.grid(column=1, row=0, sticky="ew")
 
         addUrlBtn = tk.Button(self.inputFrame, text="Add url", command=self.handle_add_url)
@@ -44,7 +44,7 @@ class App:
         self.inputFrame.columnconfigure(1, weight=1)
 
     def handle_add_url(self):
-        url = self.inputUrlValue.get()
+        url = self.input_url_value.get()
         self.render_element_list_download(url)        
         print(url)
 
@@ -62,7 +62,8 @@ class App:
         )
 
         for element in self.list_download:
-            print(element)
+            check_element_to_download = tk.IntVar()
+            checkbox = tk.Checkbutton()
             self.tree_view_download.insert(
                 "", tk.END, values=(element["title"], element["url"], element["size"], element["mp3"], element["captions"])
             )
