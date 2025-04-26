@@ -52,6 +52,7 @@ class App(qt.QWidget):
 
     def create_table_url_frame(self):
         group_box = qt.QGroupBox("URL list")
+        group_box.setMaximumHeight(400)
 
         table = qt.QTableWidget()
         table.setRowCount(0)
@@ -72,8 +73,6 @@ class App(qt.QWidget):
 
         table.setItem(row, 1, qt.QTableWidgetItem("Titulo del video"))
         table.setItem(row, 2, qt.QTableWidgetItem("https://"))
-
-
 
         layout = qt.QVBoxLayout()
         layout.addWidget(table)
@@ -182,7 +181,6 @@ class App(qt.QWidget):
     #     btnCleanURL.grid(row=1, column=2, padx=10, pady=10, sticky="nsew" )
 
     #     buttonsFrame.columnconfigure((0,1,2), weight=1)
-
 
     # def set_processed_url_frame(self):
     #     labelFrame = tk.LabelFrame(self.mainFrame, text="Processed urls", padx=10, pady=10, labelanchor="nw")
