@@ -54,25 +54,27 @@ class App(qt.QWidget):
         group_box = qt.QGroupBox("URL list")
         group_box.setMaximumHeight(400)
 
-        table = qt.QTableWidget()
-        table.setRowCount(0)
-        table.setColumnCount(3)
+        # table = qt.QTableWidget()
+        # table.setRowCount(0)
+        # table.setColumnCount(4)
 
-        table.setHorizontalHeaderLabels(["Selection", "Título","url"])
+        # table.setHorizontalHeaderLabels(["Selection", "Título","url","header"])
 
-        row = table.rowCount()
-        table.insertRow(row)
+        # row = table.rowCount()
+        # table.insertRow(row)
 
-        checkbox = qt.QCheckBox()
-        checkbox_widget = qt.QWidget()
-        checkbox_layout = qt.QHBoxLayout(checkbox_widget)
-        checkbox_layout.addWidget(checkbox)
-        checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        checkbox_layout.setContentsMargins(0,0,0,0)
-        table.setCellWidget(row, 0, checkbox_widget)
+        table = self.create_table_url(type="list")
 
-        table.setItem(row, 1, qt.QTableWidgetItem("Titulo del video"))
-        table.setItem(row, 2, qt.QTableWidgetItem("https://"))
+        # checkbox = qt.QCheckBox()
+        # checkbox_widget = qt.QWidget()
+        # checkbox_layout = qt.QHBoxLayout(checkbox_widget)
+        # checkbox_layout.addWidget(checkbox)
+        # checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        # checkbox_layout.setContentsMargins(0,0,0,0)
+        # table.setCellWidget(row, 0, checkbox_widget)
+
+        # table.setItem(row, 1, qt.QTableWidgetItem("Titulo del video"))
+        # table.setItem(row, 2, qt.QTableWidgetItem("https://"))
 
         layout = qt.QVBoxLayout()
         layout.addWidget(table)
@@ -102,6 +104,20 @@ class App(qt.QWidget):
         group_box.setLayout(layout)
 
         self.layout.addWidget(group_box)
+
+    def create_table_url(self, type):
+        if type == "list":
+            header = ["Selection", "Title", "URl code", "mp3","Skip Existed", "Resolution", "File Name"]
+        
+        table = qt.QTableWidget()
+        table.setRowCount(0)
+        table.setColumnCount(len(header))
+        table.setHorizontalHeaderLabels(header)
+        row = table.rowCount()
+        table.insertRow(row)
+
+        return table
+
 
     def add_url(self):
         url = self.url_input.text().strip()
