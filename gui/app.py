@@ -1,8 +1,8 @@
-import tkinter as tk
-from tkinter import ttk
 # from PyQt5.QtWidgets import QWidget, QVBoxLayout, QPushButton, QLineEdit, QTableWidget, QTableWidgetItem, QCheckBox, QHBoxLayout, QHeaderView, QLabel
 from PyQt5.QtCore import Qt, pyqtSignal
 import PyQt5.QtWidgets as qt
+from core.youtube_downloader import YouTubeDownloader
+from threads.video_loader_thread import VideoLoaderThread
 
 class App(qt.QWidget):
     def __init__(self):
@@ -10,7 +10,6 @@ class App(qt.QWidget):
         super().__init__()
         self.list_download = []
         self.treeProcessed = []
-        # self.input_url_value = tk.StringVar()
         self.set_screen()
         self.set_main_frame()
         self.set_input_frame()
@@ -18,7 +17,7 @@ class App(qt.QWidget):
         self.create_table_url_processed_frame()
 
     def set_screen(self):
-        width = 800
+        width = 1000
         height = 800
         self.setWindowTitle("Youtube Downloader")
         self.resize(width, height)
@@ -53,18 +52,7 @@ class App(qt.QWidget):
         group_box = qt.QGroupBox("URL list")
         group_box.setMaximumHeight(400)
 
-        self.table = self.create_table_url(type="list")
-
-        # checkbox = qt.QCheckBox()
-        # checkbox_widget = qt.QWidget()
-        # checkbox_layout = qt.QHBoxLayout(checkbox_widget)
-        # checkbox_layout.addWidget(checkbox)
-        # checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        # checkbox_layout.setContentsMargins(0,0,0,0)
-        # table.setCellWidget(row, 0, checkbox_widget)
-
-        # table.setItem(row, 1, qt.QTableWidgetItem("Titulo del video"))
-        # table.setItem(row, 2, qt.QTableWidgetItem("https://"))
+        self.table = self.create_table_url(table_type="list")
 
         layout = qt.QVBoxLayout()
         layout.addWidget(self.table)
@@ -95,8 +83,8 @@ class App(qt.QWidget):
 
         self.layout.addWidget(group_box)
 
-    def create_table_url(self, type):
-        if type == "list":
+    def create_table_url(self, table_type):
+        if table_type == "list":
             header = ("Selection", "Title", "URl code", "mp3","Skip Existed", "Resolution", "File Name")
         
         table = qt.QTableWidget()
@@ -106,19 +94,23 @@ class App(qt.QWidget):
 
         return table
 
-
     def add_url(self):
         url = self.url_input.text().strip()
-        self.create_record_url_list(url)
+        if self.check_url_exists(url):
+            print("URL found in list, skipped")
+            return
+        self.load_video(url)
+        # self.create_record_url_list(video)
         if url:
             self.url_input.clear()
 
-    def create_record_url_list(self, url):
+    def create_record_url_list(self, video: YouTubeDownloader):
         element = {
-            "title": "Titulo",
-            "url code": url,
+            "title": video.get_title(),
+            "url code": video.video_id,
             "resolution"  : "1080p",
-            "Filename": url
+            "Filename": video.get_title(),
+            "url": video.url
         }
 
         self.list_download.append(element)
@@ -126,8 +118,18 @@ class App(qt.QWidget):
         self.table.insertRow(row)
 
         # set value in simple cells
-        self.table.setItem(row, 1, qt.QTableWidgetItem(element["title"]))
-        self.table.setItem(row, 2, qt.QTableWidgetItem(element["url code"]))
+        title_text = qt.QTableWidgetItem(element["title"])
+        flags = title_text.flags() & ~Qt.ItemFlag.ItemIsEditable
+        print(flags)
+        title_text.setFlags(flags)
+        print(title_text.flags(), Qt.ItemFlag.ItemIsEditable,title_text.flags() & ~Qt.ItemFlag.ItemIsEditable)
+        self.table.setItem(row, 1, title_text)
+        
+        url_code_text = qt.QTableWidgetItem(element["url code"])
+        flags = url_code_text.flags() & ~Qt.ItemFlag.ItemIsEditable
+        url_code_text.setFlags(flags)
+        self.table.setItem(row, 2, url_code_text)
+
         self.table.setItem(row, 5, qt.QTableWidgetItem(element["resolution"]))
         self.table.setItem(row, 6, qt.QTableWidgetItem(element["Filename"]))
 
@@ -144,7 +146,34 @@ class App(qt.QWidget):
             checkbox_layout.setContentsMargins(0,0,0,0)
             self.table.setCellWidget(row, pos, checkbox_widget)
             
+        elements_combo_box = []
+        for quality in video.get_streams():
+            if quality.type == "video" and quality.subtype == "mp4" and "av01." in quality.video_codec:
+                print(quality.itag,vars(quality))
+                print("\n")
+                element_video = {
+                    "type" : quality.type,
+                    "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}"
+                }
+                elements_combo_box.append(element_video)
+        
+        options = [item["text_video"] for item in elements_combo_box]
         combo_box = qt.QComboBox()
-        combo_box.addItems(['Opcion 1', 'Opcion 2', 'Opcion 3'])
+        combo_box.addItems(options)
 
         self.table.setCellWidget(row, 5, combo_box)
+
+    def load_video(self, url):
+        print("loading video")
+        self.loeader_thread = VideoLoaderThread(url)
+        self.loeader_thread.video_loader.connect(self.video_loaded)
+        self.loeader_thread.start()
+
+    def video_loaded(self, video):
+        print("video cargado")
+        # print(video.title)
+        self.create_record_url_list(video)
+
+    def check_url_exists(self,url):
+        found_url = any(d["url"] == url for d in self.list_download)
+        return found_url
