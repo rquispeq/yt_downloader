@@ -36,10 +36,10 @@ class App(qt.QWidget):
         group_box = qt.QGroupBox("URL list")
         group_box.setMaximumHeight(400)
 
-        self.table = self.create_table_url(table_type="list")
+        self.table_to_download = self.create_table_url(table_type="list")
 
         layout = qt.QVBoxLayout()
-        layout.addWidget(self.table)
+        layout.addWidget(self.table_to_download)
 
         layout_buttons = qt.QHBoxLayout()
         btn_open_folder = qt.QPushButton("Abrir carpeta de descargas")
@@ -57,11 +57,11 @@ class App(qt.QWidget):
 
     def create_table_url_processed_frame(self):
         group_box = qt.QGroupBox("URl processed")
-
-        label1= qt.QLabel("label 1")
+        group_box.setMaximumHeight(400)
+        self.table_downloaded = self.create_table_url(table_type="downloaded")
 
         layout = qt.QVBoxLayout()
-        layout.addWidget(label1)
+        layout.addWidget(self.table_downloaded)
 
         group_box.setLayout(layout)
 
@@ -70,6 +70,8 @@ class App(qt.QWidget):
     def create_table_url(self, table_type):
         if table_type == "list":
             header = ("Selection", "Title", "URl code", "mp3","Skip Existed", "Resolution", "File Name")
+        if table_type == "downloaded":
+            header = ("Title","URL code","mp3", "Resolution", "File Name","State")
         
         table = qt.QTableWidget()
         table.setRowCount(0)
@@ -111,24 +113,22 @@ class App(qt.QWidget):
         }
 
         self.list_download.append(element)
-        row = self.table.rowCount()
-        self.table.insertRow(row)
+        row = self.table_to_download.rowCount()
+        self.table_to_download.insertRow(row)
 
         # set value in simple cells
         title_text = qt.QTableWidgetItem(element["title"])
         flags = title_text.flags() & ~Qt.ItemFlag.ItemIsEditable
-        print(flags)
         title_text.setFlags(flags)
-        print(title_text.flags(), Qt.ItemFlag.ItemIsEditable,title_text.flags() & ~Qt.ItemFlag.ItemIsEditable)
-        self.table.setItem(row, 1, title_text)
+        self.table_to_download.setItem(row, 1, title_text)
         
         url_code_text = qt.QTableWidgetItem(element["url code"])
         flags = url_code_text.flags() & ~Qt.ItemFlag.ItemIsEditable
         url_code_text.setFlags(flags)
-        self.table.setItem(row, 2, url_code_text)
+        self.table_to_download.setItem(row, 2, url_code_text)
 
-        self.table.setItem(row, 5, qt.QTableWidgetItem(element["resolution"]))
-        self.table.setItem(row, 6, qt.QTableWidgetItem(element["Filename"]))
+        self.table_to_download.setItem(row, 5, qt.QTableWidgetItem(element["resolution"]))
+        self.table_to_download.setItem(row, 6, qt.QTableWidgetItem(element["Filename"]))
 
         # set checkbox in cells
         cells_checkbox = (0,3,4)
@@ -141,7 +141,7 @@ class App(qt.QWidget):
             checkbox_layout.addWidget(checkbox)
             checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
             checkbox_layout.setContentsMargins(0,0,0,0)
-            self.table.setCellWidget(row, pos, checkbox_widget)
+            self.table_to_download.setCellWidget(row, pos, checkbox_widget)
             
         elements_combo_box = []
         for quality in video.get_streams():
@@ -158,5 +158,5 @@ class App(qt.QWidget):
         combo_box = qt.QComboBox()
         combo_box.addItems(options)
 
-        self.table.setCellWidget(row, 5, combo_box)
+        self.table_to_download.setCellWidget(row, 5, combo_box)
 
