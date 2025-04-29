@@ -3,7 +3,7 @@ from PyQt5.QtCore import Qt, pyqtSignal
 import PyQt5.QtWidgets as qt
 from core.youtube_downloader import YouTubeDownloader
 from threads.video_loader_thread import VideoLoaderThread
-
+from gui.widgets.url_input_widget import UrlInputWidget
 class App(qt.QWidget):
     def __init__(self):
         # self.layout: qt.QVBoxLayout = qt.QVBoxLayout()
@@ -29,24 +29,8 @@ class App(qt.QWidget):
         self.setLayout(self.layout)
 
     def set_input_frame(self):
-        
-        layout_url = qt.QVBoxLayout()
-        url_layout = qt.QHBoxLayout()
-
-        self.url_input = qt.QLineEdit()
-        self.url_input.setPlaceholderText("Entry URL Youtube")
-
-        add_url_btn = qt.QPushButton("Add url")
-        add_url_btn.clicked.connect(self.add_url)
-
-        label_url = qt.QLabel("URL:")
-
-        url_layout.addWidget(label_url)
-        url_layout.addWidget(self.url_input)
-        url_layout.addWidget(add_url_btn)
-
-        layout_url.addLayout(url_layout)
-        self.layout.addLayout(layout_url)
+        self.urlInputWidget = UrlInputWidget(callback=self.add_url)
+        self.layout.addWidget(self.urlInputWidget)
 
     def create_table_url_frame(self):
         group_box = qt.QGroupBox("URL list")
@@ -95,14 +79,27 @@ class App(qt.QWidget):
         return table
 
     def add_url(self):
-        url = self.url_input.text().strip()
+        url = self.urlInputWidget.url_input.text().strip()
         if self.check_url_exists(url):
             print("URL found in list, skipped")
             return
         self.load_video(url)
-        # self.create_record_url_list(video)
         if url:
-            self.url_input.clear()
+            self.urlInputWidget.url_input.clear()
+
+    def check_url_exists(self,url):
+        found_url = any(d["url"] == url for d in self.list_download)
+        return found_url
+
+    def load_video(self, url):
+        print("loading video")
+        self.loeader_thread = VideoLoaderThread(url)
+        self.loeader_thread.video_loader.connect(self.video_loaded)
+        self.loeader_thread.start()
+
+    def video_loaded(self, video):
+        print("video cargado")
+        self.create_record_url_list(video)
 
     def create_record_url_list(self, video: YouTubeDownloader):
         element = {
@@ -163,17 +160,3 @@ class App(qt.QWidget):
 
         self.table.setCellWidget(row, 5, combo_box)
 
-    def load_video(self, url):
-        print("loading video")
-        self.loeader_thread = VideoLoaderThread(url)
-        self.loeader_thread.video_loader.connect(self.video_loaded)
-        self.loeader_thread.start()
-
-    def video_loaded(self, video):
-        print("video cargado")
-        # print(video.title)
-        self.create_record_url_list(video)
-
-    def check_url_exists(self,url):
-        found_url = any(d["url"] == url for d in self.list_download)
-        return found_url

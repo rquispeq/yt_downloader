@@ -12,5 +12,4 @@ class VideoLoaderThread(QThread):
         from core.youtube_downloader import YouTubeDownloader
         print("new thread")
         yt = YouTubeDownloader(self.url)
-        # yt = YouTube(self.url)
         self.video_loader.emit(yt)
