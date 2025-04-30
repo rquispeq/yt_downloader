@@ -32,6 +32,91 @@ class App(qt.QWidget):
         self.urlInputWidget = UrlInputWidget(callback=self.add_url)
         self.layout.addWidget(self.urlInputWidget)
 
+    def add_url(self):
+        url = self.urlInputWidget.url_input.text().strip()
+        if self.check_url_exists(url):
+            print("URL found in list, skipped")
+            return
+        self.load_video(url)
+        if url:
+            self.urlInputWidget.url_input.clear()
+
+    def check_url_exists(self,url):
+        found_url = any(d["url"] == url for d in self.list_download)
+        return found_url
+    
+    def load_video(self, url):
+        print("loading video")
+        self.loeader_thread = VideoLoaderThread(url)
+        self.loeader_thread.video_loader.connect(self.video_loaded)
+        self.loeader_thread.start()
+
+    def video_loaded(self, video):
+        print("video cargado")
+        self.create_record_url_list(video)
+
+    def create_record_url_list(self, video: YouTubeDownloader):
+        element = {
+            "title": video.get_title(),
+            "url code": video.video_id,
+            "Filename": video.get_title(),
+            "url": video.url
+        }
+
+        self.list_download.append(element)
+        row = self.table_to_download.rowCount()
+        self.table_to_download.insertRow(row)
+
+        # set value in simple cells
+        title_text = qt.QTableWidgetItem(element["title"])
+        flags = title_text.flags() & ~Qt.ItemFlag.ItemIsEditable
+        title_text.setFlags(flags)
+        self.table_to_download.setItem(row, 1, title_text)
+        
+        url_code_text = qt.QTableWidgetItem(element["url code"])
+        flags = url_code_text.flags() & ~Qt.ItemFlag.ItemIsEditable
+        url_code_text.setFlags(flags)
+        self.table_to_download.setItem(row, 2, url_code_text)
+
+        # self.table_to_download.setItem(row, 5, qt.QTableWidgetItem(element["resolution"]))
+        self.table_to_download.setItem(row, 6, qt.QTableWidgetItem(element["Filename"]))
+
+        # set checkbox in cells
+        cells_checkbox = (0,3,4)
+        for pos in cells_checkbox:
+            checkbox = qt.QCheckBox()
+            if pos in (0,4):
+                checkbox.setChecked(True)
+            checkbox_widget = qt.QWidget()
+            checkbox_layout = qt.QHBoxLayout(checkbox_widget)
+            checkbox_layout.addWidget(checkbox)
+            checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            checkbox_layout.setContentsMargins(0,0,0,0)
+
+            checkbox_widget.checkbox = checkbox
+
+            self.table_to_download.setCellWidget(row, pos, checkbox_widget)
+            
+
+        # Combobox in cell
+        elements_combo_box = []
+        for quality in video.get_streams():
+            if quality.type == "video" and quality.subtype == "mp4" and "av01." in quality.video_codec:
+                print(quality.itag,vars(quality))
+                print("\n")
+                element_video = {
+                    "type" : quality.type,
+                    "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}"
+                    # "text_video": "asd"
+                }
+                elements_combo_box.append(element_video)
+        
+        options = [item["text_video"] for item in elements_combo_box]
+        combo_box = qt.QComboBox()
+        combo_box.addItems(options)
+
+        self.table_to_download.setCellWidget(row, 5, combo_box)
+
     def create_table_url_frame(self):
         group_box = qt.QGroupBox("URL list")
         group_box.setMaximumHeight(400)
@@ -47,6 +132,19 @@ class App(qt.QWidget):
         group_box.setLayout(layout)
 
         self.layout.addWidget(group_box)
+
+    def create_table_url(self, table_type):
+        if table_type == "list":
+            header = ("Selection", "Title", "URl code", "mp3","Skip Existed", "Resolution", "File Name")
+        if table_type == "downloaded":
+            header = ("Title","URL code","mp3", "Resolution", "File Name","State")
+        
+        table = qt.QTableWidget()
+        table.setRowCount(0)
+        table.setColumnCount(len(header))
+        table.setHorizontalHeaderLabels(header)
+
+        return table
 
     def setLayoutButtons(self):
         layout_buttons = qt.QHBoxLayout()
@@ -120,102 +218,3 @@ class App(qt.QWidget):
         group_box.setLayout(layout)
 
         self.layout.addWidget(group_box)
-
-    def create_table_url(self, table_type):
-        if table_type == "list":
-            header = ("Selection", "Title", "URl code", "mp3","Skip Existed", "Resolution", "File Name")
-        if table_type == "downloaded":
-            header = ("Title","URL code","mp3", "Resolution", "File Name","State")
-        
-        table = qt.QTableWidget()
-        table.setRowCount(0)
-        table.setColumnCount(len(header))
-        table.setHorizontalHeaderLabels(header)
-
-        return table
-
-    def add_url(self):
-        url = self.urlInputWidget.url_input.text().strip()
-        if self.check_url_exists(url):
-            print("URL found in list, skipped")
-            return
-        self.load_video(url)
-        if url:
-            self.urlInputWidget.url_input.clear()
-
-    def check_url_exists(self,url):
-        found_url = any(d["url"] == url for d in self.list_download)
-        return found_url
-
-    def load_video(self, url):
-        print("loading video")
-        self.loeader_thread = VideoLoaderThread(url)
-        self.loeader_thread.video_loader.connect(self.video_loaded)
-        self.loeader_thread.start()
-
-    def video_loaded(self, video):
-        print("video cargado")
-        self.create_record_url_list(video)
-
-    def create_record_url_list(self, video: YouTubeDownloader):
-        element = {
-            "title": video.get_title(),
-            "url code": video.video_id,
-            "Filename": video.get_title(),
-            "url": video.url
-        }
-
-        self.list_download.append(element)
-        row = self.table_to_download.rowCount()
-        self.table_to_download.insertRow(row)
-
-        # set value in simple cells
-        title_text = qt.QTableWidgetItem(element["title"])
-        flags = title_text.flags() & ~Qt.ItemFlag.ItemIsEditable
-        title_text.setFlags(flags)
-        self.table_to_download.setItem(row, 1, title_text)
-        
-        url_code_text = qt.QTableWidgetItem(element["url code"])
-        flags = url_code_text.flags() & ~Qt.ItemFlag.ItemIsEditable
-        url_code_text.setFlags(flags)
-        self.table_to_download.setItem(row, 2, url_code_text)
-
-        # self.table_to_download.setItem(row, 5, qt.QTableWidgetItem(element["resolution"]))
-        self.table_to_download.setItem(row, 6, qt.QTableWidgetItem(element["Filename"]))
-
-        # set checkbox in cells
-        cells_checkbox = (0,3,4)
-        for pos in cells_checkbox:
-            checkbox = qt.QCheckBox()
-            if pos in (0,4):
-                checkbox.setChecked(True)
-            checkbox_widget = qt.QWidget()
-            checkbox_layout = qt.QHBoxLayout(checkbox_widget)
-            checkbox_layout.addWidget(checkbox)
-            checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            checkbox_layout.setContentsMargins(0,0,0,0)
-
-            checkbox_widget.checkbox = checkbox
-
-            self.table_to_download.setCellWidget(row, pos, checkbox_widget)
-            
-
-        # Combobox in cell
-        elements_combo_box = []
-        for quality in video.get_streams():
-            if quality.type == "video" and quality.subtype == "mp4" and "av01." in quality.video_codec:
-                print(quality.itag,vars(quality))
-                print("\n")
-                element_video = {
-                    "type" : quality.type,
-                    "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}"
-                    # "text_video": "asd"
-                }
-                elements_combo_box.append(element_video)
-        
-        options = [item["text_video"] for item in elements_combo_box]
-        combo_box = qt.QComboBox()
-        combo_box.addItems(options)
-
-        self.table_to_download.setCellWidget(row, 5, combo_box)
-
