@@ -4,12 +4,8 @@ class UrlInputWidget(qt.QWidget):
     def __init__(self, callback):
         super().__init__()
         layout_url = qt.QVBoxLayout()
-        # layout_url.setContentsMargins(0,10,0,10)
-        # layout_url.setSpacing(0)
 
         url_layout = qt.QHBoxLayout()
-        # url_layout.setContentsMargins(0,0,0,0)
-        # url_layout.setSpacing(5)
 
         self.url_input = qt.QLineEdit()
         self.url_input.setPlaceholderText("Entry URL Youtube")

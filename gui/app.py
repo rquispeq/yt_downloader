@@ -6,7 +6,6 @@ from threads.video_loader_thread import VideoLoaderThread
 from gui.widgets.url_input_widget import UrlInputWidget
 class App(qt.QWidget):
     def __init__(self):
-        # self.layout: qt.QVBoxLayout = qt.QVBoxLayout()
         super().__init__()
         self.list_download = []
         self.treeProcessed = []
@@ -168,11 +167,11 @@ class App(qt.QWidget):
     def get_data_table(self, table: qt.QTableWidget):
         rows_data = []
 
-        row_count = self.table_to_download.rowCount()
-        colum_count = self.table_to_download.columnCount()
+        row_count = table.rowCount()
+        colum_count = table.columnCount()
 
         columns_name = [
-            self.table_to_download.horizontalHeaderItem(col).text() #type: ignore
+            table.horizontalHeaderItem(col).text() #type: ignore
             for col in range(colum_count)
         ]
 
@@ -181,12 +180,12 @@ class App(qt.QWidget):
             for col in range(colum_count):
                 column_name = columns_name[col]
                 print(column_name)
-                cell = self.table_to_download.item(row,col)
+                cell = table.item(row,col)
                 if cell: #if is Text
                     print("text cell:",cell.text())
                     value = cell.text()
                 else: #if cell is a widget
-                    cell = self.table_to_download.cellWidget(row,col)
+                    cell = table.cellWidget(row,col)
                     if isinstance(cell,qt.QComboBox):
                         print("combobox")
                         print(cell.currentText())
