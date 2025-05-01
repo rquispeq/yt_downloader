@@ -4,6 +4,7 @@ import PyQt5.QtWidgets as qt
 from core.youtube_downloader import YouTubeDownloader
 from threads.video_loader_thread import VideoLoaderThread
 from gui.widgets.url_input_widget import UrlInputWidget
+from gui.widgets.table_to_download import TableToDownload
 class App(qt.QWidget):
     def __init__(self):
         super().__init__()
@@ -59,69 +60,20 @@ class App(qt.QWidget):
             "title": video.get_title(),
             "url code": video.video_id,
             "Filename": video.get_title(),
-            "url": video.url
+            "url": video.url,
+            "streams" : video.get_streams()
         }
-
+        print("streams", video.get_streams())
         self.list_download.append(element)
-        row = self.table_to_download.rowCount()
-        self.table_to_download.insertRow(row)
 
-        # set value in simple cells
-        title_text = qt.QTableWidgetItem(element["title"])
-        flags = title_text.flags() & ~Qt.ItemFlag.ItemIsEditable
-        title_text.setFlags(flags)
-        self.table_to_download.setItem(row, 1, title_text)
-        
-        url_code_text = qt.QTableWidgetItem(element["url code"])
-        flags = url_code_text.flags() & ~Qt.ItemFlag.ItemIsEditable
-        url_code_text.setFlags(flags)
-        self.table_to_download.setItem(row, 2, url_code_text)
-
-        # self.table_to_download.setItem(row, 5, qt.QTableWidgetItem(element["resolution"]))
-        self.table_to_download.setItem(row, 6, qt.QTableWidgetItem(element["Filename"]))
-
-        # set checkbox in cells
-        cells_checkbox = (0,3,4)
-        for pos in cells_checkbox:
-            checkbox = qt.QCheckBox()
-            if pos in (0,4):
-                checkbox.setChecked(True)
-            checkbox_widget = qt.QWidget()
-            checkbox_layout = qt.QHBoxLayout(checkbox_widget)
-            checkbox_layout.addWidget(checkbox)
-            checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            checkbox_layout.setContentsMargins(0,0,0,0)
-
-            checkbox_widget.checkbox = checkbox
-
-            self.table_to_download.setCellWidget(row, pos, checkbox_widget)
-            
-
-        # Combobox in cell
-        elements_combo_box = []
-        for quality in video.get_streams():
-            if quality.type == "video" and quality.subtype == "mp4" and "av01." in quality.video_codec:
-                print(quality.itag,vars(quality))
-                print("\n")
-                element_video = {
-                    "type" : quality.type,
-                    "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}"
-                    # "text_video": "asd"
-                }
-                elements_combo_box.append(element_video)
-        
-        options = [item["text_video"] for item in elements_combo_box]
-        combo_box = qt.QComboBox()
-        combo_box.addItems(options)
-
-        self.table_to_download.setCellWidget(row, 5, combo_box)
+        self.table_to_download.add_row(element)
 
     def create_table_url_frame(self):
         group_box = qt.QGroupBox("URL list")
         group_box.setMaximumHeight(400)
 
-        self.table_to_download = self.create_table_url(table_type="list")
-
+        # self.table_to_download = self.create_table_url(table_type="list")
+        self.table_to_download = TableToDownload()
         layout = qt.QVBoxLayout()
         layout.addWidget(self.table_to_download)
 
@@ -151,6 +103,7 @@ class App(qt.QWidget):
         btn_open_folder = qt.QPushButton("Abrir carpeta de descargas")
         btn_download_selected = qt.QPushButton("Descargar seleccionados")
         btn_clear_processed_url = qt.QPushButton("Limpiar urls procesadas")
+        btn_remove_selected = qt.QPushButton("Eliminar seleccionados")
 
         #handle
         btn_download_selected.clicked.connect(self.handle_download)
@@ -158,53 +111,12 @@ class App(qt.QWidget):
         layout_buttons.addWidget(btn_open_folder)
         layout_buttons.addWidget(btn_download_selected)
         layout_buttons.addWidget(btn_clear_processed_url)
+        layout_buttons.addWidget(btn_remove_selected)
         return layout_buttons
     
     def handle_download(self):
 
-        data = self.get_data_table(self.table_to_download)
-
-    def get_data_table(self, table: qt.QTableWidget):
-        rows_data = []
-
-        row_count = table.rowCount()
-        colum_count = table.columnCount()
-
-        columns_name = [
-            table.horizontalHeaderItem(col).text() #type: ignore
-            for col in range(colum_count)
-        ]
-
-        for row in range(row_count):
-            row_data = {}
-            for col in range(colum_count):
-                column_name = columns_name[col]
-                print(column_name)
-                cell = table.item(row,col)
-                if cell: #if is Text
-                    print("text cell:",cell.text())
-                    value = cell.text()
-                else: #if cell is a widget
-                    cell = table.cellWidget(row,col)
-                    if isinstance(cell,qt.QComboBox):
-                        print("combobox")
-                        print(cell.currentText())
-                        value = cell.currentText()
-                    elif hasattr(cell, "checkbox"):
-                        print("checkbox")
-                        print(cell.checkbox.isChecked())
-                        value = cell.checkbox.isChecked()
-                    else:
-                        print("Cell in table doesn't have a valid instance")
-                        value = None
-                row_data[column_name] = value
-                        
-                print(type(cell))
-            
-            rows_data.append(row_data)
-        
-        print(rows_data)
-        return rows_data
+        data = self.table_to_download.get_all_data()
 
     def create_table_url_processed_frame(self):
         group_box = qt.QGroupBox("URl processed")
