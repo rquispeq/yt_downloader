@@ -19,8 +19,9 @@ class YouTubeDownloader:
         else:
             raise Exception("No audio stream available")
 
-    def download_video(self, path, resolution='1080p'):
-        video_stream = self.video.streams.filter(res=resolution, progressive=True).first()
+    def download_video(self, path, resolution='360p'):
+        # print("RESOLUTION TO DOWNLOAD",self.get_streams())
+        video_stream = self.get_streams().filter(res=resolution, progressive=True).first()
         if video_stream:
             video_stream.download(output_path=path)
         else:

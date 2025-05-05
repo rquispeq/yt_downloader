@@ -55,7 +55,7 @@ class TableToDownload(qt.QWidget):
         self.table.setItem(row, self.HEADER_TITLE_INDEX, title)
 
         #URL code
-        url_code_text = qt.QTableWidgetItem(data["url code"])
+        url_code_text = qt.QTableWidgetItem(data["url"])
         flags = url_code_text.flags() & ~Qt.ItemFlag.ItemIsEditable
         url_code_text.setFlags(flags) #type: ignore
         self.table.setItem(row, self.HEADER_URL_CODE_INDEX, url_code_text)
@@ -70,14 +70,6 @@ class TableToDownload(qt.QWidget):
             checkbox = YTCheckboxTable(False)
             if pos in (self.HEADER_SELECT_INDEX,self.HEADER_SKIP_EXISTED_INDEX):
                 checkbox = YTCheckboxTable(checked=True) #type: ignore
-                # checkbox.setChecked(True)
-            # checkbox_widget = qt.QWidget()
-            # checkbox_layout = qt.QHBoxLayout(checkbox_widget)
-            # checkbox_layout.addWidget(checkbox)
-            # checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            # checkbox_layout.setContentsMargins(0,0,0,0)
-
-            # checkbox_widget.checkbox = checkbox
 
             self.table.setCellWidget(row, pos, checkbox)
 
@@ -85,7 +77,7 @@ class TableToDownload(qt.QWidget):
 
         elements_combo_box = []
         for quality in data["streams"]:
-            print(quality.itag,vars(quality))
+            # print(quality.itag,vars(quality))
             # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
             if quality.type == "video" and quality.subtype == "mp4" and "av01." in quality.video_codec:
                 print("\n")
@@ -101,10 +93,6 @@ class TableToDownload(qt.QWidget):
         combo_box.addItems(options)
 
         self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, combo_box)
-
-    def create_checkbox(self):
-        cells_checkbox = (self.HEADER_SELECT_INDEX,self.
-        HEADER_MP3_INDEX,self.HEADER_SKIP_EXISTED_INDEX)
 
     def get_all_data(self):
         rows_data = []
@@ -140,9 +128,9 @@ class TableToDownload(qt.QWidget):
                         value = None
                 row_data[column_name] = value
                         
-                print(type(cell))
+                # print(type(cell))
             
             rows_data.append(row_data)
         
-        print("ALL DATA",len(rows_data),rows_data)
+        # print("ALL DATA",len(rows_data),rows_data)
         return rows_data

@@ -8,8 +8,9 @@ from gui.widgets.table_to_download import TableToDownload
 class App(qt.QWidget):
     def __init__(self):
         super().__init__()
-        self.list_download = []
+        self.list_download = {}
         self.treeProcessed = []
+        self.path_download = "C:/Users/Oghma/Videos"
         self.set_screen()
         self.set_main_frame()
         self.set_input_frame()
@@ -32,6 +33,7 @@ class App(qt.QWidget):
         self.urlInputWidget = UrlInputWidget(callback=self.add_url)
         self.layout.addWidget(self.urlInputWidget)
 
+    # Posible migracion, para el widget UrlInputWidget
     def add_url(self):
         url = self.urlInputWidget.url_input.text().strip()
         if self.check_url_exists(url):
@@ -41,8 +43,13 @@ class App(qt.QWidget):
         if url:
             self.urlInputWidget.url_input.clear()
 
+    # Posible migracion, para el widget UrlInputWidget
     def check_url_exists(self,url):
-        found_url = any(d["url"] == url for d in self.list_download)
+        found_url = False
+        for e in self.list_download:
+            print("check url", e)
+            # found_url = any(d["url"] == url for d in self.list_download)
+            found_url = self.list_download[url]
         return found_url
     
     def load_video(self, url):
@@ -61,11 +68,11 @@ class App(qt.QWidget):
             "url code": video.video_id,
             "Filename": video.get_title(),
             "url": video.url,
-            "streams" : video.get_streams()
+            "streams" : video.get_streams(),
+            "object": video
         }
-        print("streams", video.get_streams())
-        self.list_download.append(element)
-
+        # print("streams", video.get_streams())
+        self.list_download[video.url] = element
         self.table_to_download.add_row(element)
 
     def create_table_url_frame(self):
@@ -73,8 +80,11 @@ class App(qt.QWidget):
         group_box.setMaximumHeight(400)
 
         # self.table_to_download = self.create_table_url(table_type="list")
-        self.table_to_download = TableToDownload()
         layout = qt.QVBoxLayout()
+        label_path = qt.QLabel("Download path: " + self.path_download)
+        layout.addWidget(label_path)
+
+        self.table_to_download = TableToDownload()
         layout.addWidget(self.table_to_download)
 
         layout_buttons = self.setLayoutButtons()
@@ -84,6 +94,7 @@ class App(qt.QWidget):
 
         self.layout.addWidget(group_box)
 
+    # almost deprecated
     def create_table_url(self, table_type):
         if table_type == "list":
             header = ("Selection", "Title", "URl code", "mp3","Skip Existed", "Resolution", "File Name")
@@ -115,8 +126,22 @@ class App(qt.QWidget):
         return layout_buttons
     
     def handle_download(self):
-
         data = self.table_to_download.get_all_data()
+        print("list_download",self.list_download)
+        for video in data:
+            print("descargando", video["URL Code"])
+            video_object= self.list_download[video["URL Code"]]["object"]
+            print("video instance", video_object)
+            self.video_loaded_download(video_object)
+
+    def load_video_to_download(self, url):
+        self.loeader_thread = VideoLoaderThread(url)
+        self.loeader_thread.video_loader.connect(self.video_loaded_download)
+        self.loeader_thread.start()
+
+    def video_loaded_download(self, video: YouTubeDownloader):
+        video.download_video(self.path_download)
+        print("video descargado")
 
     def create_table_url_processed_frame(self):
         group_box = qt.QGroupBox("URl processed")
