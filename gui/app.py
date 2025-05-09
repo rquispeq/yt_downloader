@@ -5,6 +5,7 @@ from core.youtube_downloader import YouTubeDownloader
 from threads.video_loader_thread import VideoLoaderThread
 from gui.widgets.url_input_widget import UrlInputWidget
 from gui.widgets.table_to_download import TableToDownload
+from gui.models.TableRecord import TableRecord
 class App(qt.QWidget):
     def __init__(self):
         super().__init__()
@@ -58,22 +59,25 @@ class App(qt.QWidget):
         self.loeader_thread.video_loader.connect(self.video_loaded)
         self.loeader_thread.start()
 
-    def video_loaded(self, video):
+    def video_loaded(self, video: YouTubeDownloader):
         print("video cargado")
         self.create_record_url_list(video)
 
     def create_record_url_list(self, video: YouTubeDownloader):
-        element = {
-            "title": video.get_title(),
-            "url code": video.video_id,
-            "Filename": video.get_title(),
-            "url": video.url,
-            "streams" : video.get_streams(),
-            "object": video
-        }
+        tableRecord = TableRecord(
+            selection=0,
+            title=video.get_title(),
+            urlCode=video.video_id,
+            onlyMp3= 2,
+            SkipExisted= 2,
+            idTag=0,
+            filename= video.get_title(),
+            object=video
+            )
+
         # print("streams", video.get_streams())
-        self.list_download[video.url] = element
-        self.table_to_download.add_row(element)
+        self.list_download[video.video_id] = tableRecord
+        self.table_to_download.add_row(tableRecord)
 
     def create_table_url_frame(self):
         group_box = qt.QGroupBox("URL list")
@@ -126,21 +130,28 @@ class App(qt.QWidget):
         return layout_buttons
     
     def handle_download(self):
-        data = self.table_to_download.get_all_data()
-        print("list_download",self.list_download)
+        data = self.table_to_download.get_selected_rows()
+        # print("list_download",self.list_download)
+        print("selected rows to download", data)
+        if len(data) == 0:
+            print("nothing to download")
+
         for video in data:
-            print("descargando", video["URL Code"])
-            video_object= self.list_download[video["URL Code"]]["object"]
-            print("video instance", video_object)
-            self.video_loaded_download(video_object)
+            print(video)
+            print("descargando", video.urlCode)
+            # video_object= self.list_download[video.urlCode]["object"]
+            # print("video instance", video_object)
+            # self.video_loaded_download(video, video_object)
+            video_object = video.object
+            self.video_loaded_download(video, video_object)
 
-    def load_video_to_download(self, url):
-        self.loeader_thread = VideoLoaderThread(url)
-        self.loeader_thread.video_loader.connect(self.video_loaded_download)
-        self.loeader_thread.start()
+    # def load_video_to_download(self, url):
+    #     self.loeader_thread = VideoLoaderThread(url)
+    #     self.loeader_thread.video_loader.connect(self.video_loaded_download)
+    #     self.loeader_thread.start()
 
-    def video_loaded_download(self, video: YouTubeDownloader):
-        video.download_video(self.path_download)
+    def video_loaded_download(self, video: TableRecord, video_object: YouTubeDownloader):
+        video_object.download_video(self.path_download, video.idTag)
         print("video descargado")
 
     def create_table_url_processed_frame(self):
