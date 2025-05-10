@@ -1,11 +1,13 @@
 # from PyQt5.QtWidgets import QWidget, QVBoxLayout, QPushButton, QLineEdit, QTableWidget, QTableWidgetItem, QCheckBox, QHBoxLayout, QHeaderView, QLabel
+import re
+import unicodedata
 from PyQt5.QtCore import Qt, pyqtSignal
 import PyQt5.QtWidgets as qt
 from core.youtube_downloader import YouTubeDownloader
 from threads.video_loader_thread import VideoLoaderThread
 from gui.widgets.url_input_widget import UrlInputWidget
 from gui.widgets.table_to_download import TableToDownload
-from gui.models.TableRecord import TableRecord
+from gui.models.table_record import TableRecord
 class App(qt.QWidget):
     def __init__(self):
         super().__init__()
@@ -46,12 +48,7 @@ class App(qt.QWidget):
 
     # Posible migracion, para el widget UrlInputWidget
     def check_url_exists(self,url):
-        found_url = False
-        for e in self.list_download:
-            print("check url", e)
-            # found_url = any(d["url"] == url for d in self.list_download)
-            found_url = self.list_download[url]
-        return found_url
+        return self.table_to_download.get_row_by_url(url)
     
     def load_video(self, url):
         print("loading video")
@@ -64,20 +61,46 @@ class App(qt.QWidget):
         self.create_record_url_list(video)
 
     def create_record_url_list(self, video: YouTubeDownloader):
+
+        filename =  self.safe_filename(video.get_title())
         tableRecord = TableRecord(
-            selection=0,
+            selection=2,
             title=video.get_title(),
             urlCode=video.video_id,
+            url = video.url,
             onlyMp3= 2,
-            SkipExisted= 2,
+            skipExisted= 2,
             idTag=0,
-            filename= video.get_title(),
+            filename= filename,
             object=video
             )
 
         # print("streams", video.get_streams())
         self.list_download[video.video_id] = tableRecord
         self.table_to_download.add_row(tableRecord)
+
+    def safe_filename(self,title: str) -> str:
+
+        # Normalizar
+        name = unicodedata.normalize("NFKD", title)
+
+        # Eliminar caracteres prohibidos
+        name = re.sub(r'[<>:"/\\|?*]', '_', name)
+
+        # Limpiar espacios y puntos al final
+        name = name.strip().rstrip('.')
+
+        # Evitar nombres reservados
+        reserved = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1,10)} | {f"LPT{i}" for i in range(1,10)}
+        if name.upper() in reserved:
+            name = f"_{name}"
+
+        # Limitar longitud
+        max_length = 100
+        if len(name) > max_length:
+            name = name[:max_length]
+
+        return f"{name}"
 
     def create_table_url_frame(self):
         group_box = qt.QGroupBox("URL list")
@@ -138,11 +161,9 @@ class App(qt.QWidget):
 
         for video in data:
             print(video)
-            print("descargando", video.urlCode)
-            # video_object= self.list_download[video.urlCode]["object"]
-            # print("video instance", video_object)
+            print("descargando", video.url)
             # self.video_loaded_download(video, video_object)
-            video_object = video.object
+            video_object = video.downloader
             self.video_loaded_download(video, video_object)
 
     # def load_video_to_download(self, url):
@@ -151,7 +172,8 @@ class App(qt.QWidget):
     #     self.loeader_thread.start()
 
     def video_loaded_download(self, video: TableRecord, video_object: YouTubeDownloader):
-        video_object.download_video(self.path_download, video.idTag)
+        # video_object.download_video(self.path_download, video.idTag)
+        video.download(self.path_download)
         print("video descargado")
 
     def create_table_url_processed_frame(self):
