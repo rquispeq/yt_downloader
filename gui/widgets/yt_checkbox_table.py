@@ -12,6 +12,3 @@ class YTCheckboxTable(qt.QWidget):
         checkbox_layout.addWidget(self.checkbox)
         checkbox_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         checkbox_layout.setContentsMargins(0,0,0,0)
-
-        # self.checkbox = self.checkbox
-

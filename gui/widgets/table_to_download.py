@@ -2,7 +2,7 @@ import PyQt5.QtWidgets as qt
 from PyQt5.QtCore import QAbstractTableModel, Qt
 import PyQt5.QtCore as qc
 from gui.widgets.yt_checkbox_table import YTCheckboxTable
-from gui.models.TableRecord import TableRecord
+from gui.models.table_record import TableRecord
 class TableToDownload(qt.QWidget):
 
     data: list[TableRecord]
@@ -50,24 +50,18 @@ class TableToDownload(qt.QWidget):
         self.table.setColumnCount(len(header))
         self.table.setHorizontalHeaderLabels(header)
 
-    def add_row(self, data: TableRecord):
+    def add_row(self, record: TableRecord):
         row = self.table.rowCount()
         self.table.insertRow(row)
 
         #Title
-        title = qt.QTableWidgetItem(data.title)
-        flags = title.flags() & ~Qt.ItemFlag.ItemIsEditable
-        title.setFlags(flags) #type: ignore
-        self.table.setItem(row, self.HEADER_TITLE_INDEX, title)
+        self.renderTitle(record, row)
 
         #URL code
-        url_code_text = qt.QTableWidgetItem(data.urlCode)
-        flags = url_code_text.flags() & ~Qt.ItemFlag.ItemIsEditable
-        url_code_text.setFlags(flags) #type: ignore
-        self.table.setItem(row, self.HEADER_URL_CODE_INDEX, url_code_text)
+        self.renderUrlCode(record, row)
 
-        #fileName
-        self.table.setItem(row, self.HEADER_FILE_NAME_INDEX, qt.QTableWidgetItem(data.filename))
+        #fileNameS
+        self.renderFileName(record, row)
 
         #creating checkboxes
         cells_checkbox = (self.HEADER_SELECT_INDEX,self.HEADER_MP3_INDEX,self.HEADER_SKIP_EXISTED_INDEX)
@@ -82,8 +76,8 @@ class TableToDownload(qt.QWidget):
         #creating combobox
         combo_box = qt.QComboBox()
         print("Filling Combobox")
-        for quality in data.resolutions:
-            print(quality.itag,dir(quality))
+        for quality in record.resolutions:
+            # print(quality.itag,dir(quality))
             # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
             if quality.type == "video" and quality.is_progressive:
                 print("item", dir(quality))
@@ -98,12 +92,31 @@ class TableToDownload(qt.QWidget):
                 
         print("\n")
         # options = [item["text_video"] for item in elements_combo_box]
-        data.idTag = combo_box.itemData(0)
-        self.data.append(data)
+        record.idTag = combo_box.itemData(0)
+        self.data.append(record)
         
         combo_box.currentIndexChanged.connect(lambda index, row=row: self.on_combobox_changed(index,row))
 
         self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, combo_box)
+
+    def renderTitle(self, record: TableRecord, row: int):
+        title = qt.QTableWidgetItem(record.title)
+        title.setToolTip(record.title)
+        flags = title.flags() & ~Qt.ItemFlag.ItemIsEditable
+        title.setFlags(flags) #type: ignore
+        self.table.setItem(row, self.HEADER_TITLE_INDEX, title)
+
+    def renderUrlCode(self, record: TableRecord, row: int):
+        url_code_text = qt.QTableWidgetItem(record.urlCode)
+        url_code_text.setToolTip(record.urlCode)
+        flags = url_code_text.flags() & ~Qt.ItemFlag.ItemIsEditable
+        url_code_text.setFlags(flags) #type: ignore
+        self.table.setItem(row, self.HEADER_URL_CODE_INDEX, url_code_text)
+
+    def renderFileName(self, record: TableRecord, row: int):
+        fileName = qt.QTableWidgetItem(record.filename)
+        fileName.setToolTip(record.filename)
+        self.table.setItem(row, self.HEADER_FILE_NAME_INDEX,fileName )
 
     def on_combobox_changed(self, index: str, row: int):
         comboBox = self.table.cellWidget(row,self.HEADER_RESOLUTION_INDEX)
@@ -114,7 +127,6 @@ class TableToDownload(qt.QWidget):
             tableRecord.idTag = value
 
     def on_checkbox_changed(self,state :int, row: int, columnIndex:int):
-        # checkboxContainer: YTCheckboxTable = self.table.cellWidget(row, columnIndex)
         tableRecord = self.data[row]
         if columnIndex == self.HEADER_SELECT_INDEX:
             tableRecord.selection = state
@@ -122,10 +134,6 @@ class TableToDownload(qt.QWidget):
             tableRecord.onlyMp3 = state
         elif columnIndex == self.HEADER_SKIP_EXISTED_INDEX:
             tableRecord.skipExisted = state
-
-        print("checkbox actualizado", vars(self.data[row]))
-        
-
 
     def get_all_data(self) -> list[TableRecord]:
         rows_data = []
@@ -176,10 +184,18 @@ class TableToDownload(qt.QWidget):
         data_filtered = []
         for video in data:
             print("video to filter", video)
-            if video.selection:
+            if video.selection == 2:
                 data_filtered.append(video)
 
         return data_filtered
     
     def get_row(self,index):
         print(self.data[index])
+
+    def get_row_by_url(self, url):
+        for video in self.data:
+            if video.url == url:
+                return True
+            
+        return False
+    
