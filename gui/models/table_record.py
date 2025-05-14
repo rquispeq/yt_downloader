@@ -47,7 +47,7 @@ class TableRecord():
             print("descargando audio")
             self.downloader.download_audio(self.path_download,0, self.filename, skipExisted=skip)
 
-        if self.langCode:
+        if self.langCode != 0 and self.langCode != "":
             print("descargando subtitulos")
             self.downloader.downloadCaptions(self.path_download,"en")
 
