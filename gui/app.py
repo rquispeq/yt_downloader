@@ -1,4 +1,5 @@
 # from PyQt5.QtWidgets import QWidget, QVBoxLayout, QPushButton, QLineEdit, QTableWidget, QTableWidgetItem, QCheckBox, QHBoxLayout, QHeaderView, QLabel
+import os
 import re
 import unicodedata
 from PyQt5.QtCore import Qt, pyqtSignal
@@ -143,8 +144,9 @@ class App(qt.QWidget):
         btn_clear_processed_url = qt.QPushButton("Limpiar urls procesadas")
         btn_remove_selected = qt.QPushButton("Eliminar seleccionados")
 
-        #handle
+        #handlers
         btn_download_selected.clicked.connect(self.handle_download)
+        btn_open_folder.clicked.connect(self.handle_open_folder)
 
         layout_buttons.addWidget(btn_open_folder)
         layout_buttons.addWidget(btn_download_selected)
@@ -165,6 +167,9 @@ class App(qt.QWidget):
             # self.video_loaded_download(video, video_object)
             video_object = video.downloader
             self.video_loaded_download(video, video_object)
+
+    def handle_open_folder(self):
+        os.startfile(self.path_download)
 
     # def load_video_to_download(self, url):
     #     self.loeader_thread = VideoLoaderThread(url)

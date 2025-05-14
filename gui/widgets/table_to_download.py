@@ -9,7 +9,6 @@ class TableToDownload(qt.QWidget):
     
     def __init__(self):
         super().__init__()
-        self.idTagSelected = 0
         self.data = []
         self.tableLayout = qt.QHBoxLayout()
         self.table = qt.QTableWidget()
@@ -57,54 +56,38 @@ class TableToDownload(qt.QWidget):
         row = self.table.rowCount()
         self.table.insertRow(row)
 
+        #checkbox Selection
+        self.renderCheckBox(True, row, self.HEADER_SELECT_INDEX)
+
         #Title
         self.renderTitle(record, row)
 
         #URL code
         self.renderUrlCode(record, row)
 
-        #fileNameS
+        #checkbox onlyMp3
+        self.renderCheckBox(False, row, self.HEADER_MP3_INDEX)
+
+        #Resolutions
+        self.renderResolutions(record, row)
+
+        #fileName
         self.renderFileName(record, row)
 
-        #creating checkboxes
-        cells_checkbox = (self.HEADER_SELECT_INDEX,self.HEADER_MP3_INDEX,self.HEADER_SKIP_EXISTED_INDEX)
-        for pos in cells_checkbox:
-            # checkbox = qt.QCheckBox()
-            checkboxContainer = YTCheckboxTable(False)
-            if pos in (self.HEADER_SELECT_INDEX,self.HEADER_SKIP_EXISTED_INDEX):
-                checkboxContainer = YTCheckboxTable(checked=True) #type: ignore
-            checkboxContainer.checkbox.stateChanged.connect(lambda state, row=row, pos=pos: self.on_checkbox_changed(state,row, pos))
-            self.table.setCellWidget(row, pos, checkboxContainer)
-
-        self.renderResolutions(record, row)
-        #creating combobox for Resolution cell
-        # combo_box = qt.QComboBox()
-        # print("Filling Combobox")
-        # for quality in record.resolutions:
-        #     # print(quality.itag,dir(quality))
-        #     # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
-        #     if quality.type == "video" and quality.is_progressive:
-        #         print("item", dir(quality))
-        #         element_video = {
-        #             "type" : quality.type,
-        #             "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}",
-        #             "idtag": quality.itag
-        #             # "text_video": "asd"
-        #         }
-        #         # elements_combo_box.append(element_video)
-        #         combo_box.addItem(element_video["text_video"], element_video["idtag"])
-                
-        # print("\n")
-        # # options = [item["text_video"] for item in elements_combo_box]
-        # record.idTag = combo_box.itemData(0)
-        # self.data.append(record)
-        
-        # combo_box.currentIndexChanged.connect(lambda index, row=row: self.on_combobox_changed(index,row))
-
-        # self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, combo_box)
-
+        #captions
         self.renderCaptions(record,row)
+
+        #skip existed
+        self.renderCheckBox(True, row, self.HEADER_SKIP_EXISTED_INDEX)
+
         self.data.append(record)
+
+    def renderCheckBox(self,defaultValue: bool , row: int, column: int):
+        checkBoxContainer = YTCheckboxTable(defaultValue)
+
+        checkBoxContainer.checkbox.stateChanged.connect(lambda state, row=row, column=column: self.on_checkbox_changed(state,row, column))
+
+        self.table.setCellWidget(row, column, checkBoxContainer)
 
     def renderTitle(self, record: TableRecord, row: int):
         title = qt.QTableWidgetItem(record.title)
@@ -186,56 +169,18 @@ class TableToDownload(qt.QWidget):
     def on_checkbox_changed(self,state :int, row: int, columnIndex:int):
         tableRecord = self.data[row]
         if columnIndex == self.HEADER_SELECT_INDEX:
+            print("change value for "+ self.HEADER_SELECT_LABEL)
             tableRecord.selection = state
         elif columnIndex == self.HEADER_MP3_INDEX:
+            print("change value for "+ self.HEADER_MP3_LABEL)
             tableRecord.onlyMp3 = state
         elif columnIndex == self.HEADER_SKIP_EXISTED_INDEX:
+            print("change value for "+ self.HEADER_SKIP_EXISTED_LABEL)
             tableRecord.skipExisted = state
 
     def get_all_data(self) -> list[TableRecord]:
-        rows_data = []
-
         return self.data
 
-        # row_count = self.table.rowCount()
-        # colum_count = self.table.columnCount()
-
-        # columns_name = [
-        #     self.table.horizontalHeaderItem(col).text() #type: ignore
-        #     for col in range(colum_count)
-        # ]
-
-        # for row in range(row_count):
-        #     row_data = {}
-        #     row_data["position"] = row
-        #     for col in range(colum_count):
-        #         column_name = columns_name[col]
-        #         print(column_name)
-        #         cell = self.table.item(row,col)
-        #         if cell: #if is Text
-        #             print("text cell:",cell.text())
-        #             value = cell.text()
-        #         else: #if cell is a widget
-        #             cell = self.table.cellWidget(row,col)
-        #             if isinstance(cell,qt.QComboBox):
-        #                 print("combobox")
-        #                 print(cell.currentData())
-        #                 value = cell.currentData()
-        #             elif hasattr(cell, "checkbox"):
-        #                 print("checkbox")
-        #                 value = cell.checkbox.isChecked() #type: ignore
-        #             else:
-        #                 print("Cell in table doesn't have a valid instance")
-        #                 value = None
-        #         row_data[column_name] = value
-                        
-        #         # print(type(cell))
-            
-        #     rows_data.append(row_data)
-        
-        # # print("ALL DATA",len(rows_data),rows_data)
-        # return rows_data
-    
     def get_selected_rows(self) -> list[TableRecord]:
         data = self.get_all_data()
         data_filtered = []
