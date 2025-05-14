@@ -68,7 +68,7 @@ class App(qt.QWidget):
             title=video.get_title(),
             urlCode=video.video_id,
             url = video.url,
-            onlyMp3= 2,
+            onlyMp3= 0,
             skipExisted= 2,
             idTag=0,
             filename= filename,
