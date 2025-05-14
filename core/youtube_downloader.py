@@ -1,5 +1,5 @@
 from pytubefix import YouTube, StreamQuery, Stream, CaptionQuery
-
+import os
 class YouTubeDownloader:
     url: str
     video: YouTube
@@ -18,7 +18,7 @@ class YouTubeDownloader:
         self.path_download = "C:/Users/Oghma/Videos"
 
         print("captions del video")
-        print(self.video.captions)
+        print(vars(self.video.captions))
         
 
     def get_title(self):
@@ -60,6 +60,7 @@ class YouTubeDownloader:
             # raise Exception(f"No hay video en resolución {video["resolution"]}")
 
     def downloadCaptions(self, path: str, lang_code: str) -> bool:
+        #TODO: Only download by default in english (line 71). Have to change to the parameter lang_code
         print("captions")
         print(self.captions)
         captions = self.captions
@@ -72,8 +73,12 @@ class YouTubeDownloader:
             print("No hay subtitulos con el idioma seleccionado: " + str(caption))
             return False
         
-        filename = f"{self.title}_{lang_code}.txt"
-        caption.save_captions(path + "/ " +filename)
+        filename = f"{self.title}_{lang_code}.srt"
+        # caption.save_captions(path + "/ " +filename)
+        srtData = caption.generate_srt_captions()
+        file_path = os.path.join(path, filename)
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(srtData)
         print("subtitulo descargado")
 
         return True

@@ -20,26 +20,29 @@ class TableToDownload(qt.QWidget):
         self.HEADER_TITLE_INDEX = 1
         self.HEADER_URL_CODE_INDEX = 2
         self.HEADER_MP3_INDEX = 3
-        self.HEADER_SKIP_EXISTED_INDEX = 4
-        self.HEADER_RESOLUTION_INDEX = 5
-        self.HEADER_FILE_NAME_INDEX = 6
+        self.HEADER_RESOLUTION_INDEX = 4
+        self.HEADER_FILE_NAME_INDEX = 5
+        self.HEADER_CAPTIONS_INDEX = 6
+        self.HEADER_SKIP_EXISTED_INDEX = 7
 
         self.HEADER_SELECT_LABEL = "Selection"
         self.HEADER_TITLE_LABEL = "Title"
         self.HEADER_URL_CODE_LABEL = "URL Code"
         self.HEADER_MP3_LABEL = "Only mp3"
-        self.HEADER_SKIP_EXISTED_LABEL = "Skip Existed"
         self.HEADER_RESOLUTION_LABEL = "Resolution"
         self.HEADER_FILE_NAME_LABEL = "File Name"
+        self.HEADER_CAPTIONS_LABEL = "Captions"
+        self.HEADER_SKIP_EXISTED_LABEL = "Skip Existed"
 
         self.headers = (
             self.HEADER_SELECT_LABEL,
             self.HEADER_TITLE_LABEL,
             self.HEADER_URL_CODE_LABEL,
             self.HEADER_MP3_LABEL,
-            self.HEADER_SKIP_EXISTED_LABEL,
             self.HEADER_RESOLUTION_LABEL,
-            self.HEADER_FILE_NAME_LABEL
+            self.HEADER_FILE_NAME_LABEL,
+            self.HEADER_CAPTIONS_LABEL,
+            self.HEADER_SKIP_EXISTED_LABEL
         )
         self.set_columns(self.headers)
 
@@ -73,31 +76,35 @@ class TableToDownload(qt.QWidget):
             checkboxContainer.checkbox.stateChanged.connect(lambda state, row=row, pos=pos: self.on_checkbox_changed(state,row, pos))
             self.table.setCellWidget(row, pos, checkboxContainer)
 
-        #creating combobox
-        combo_box = qt.QComboBox()
-        print("Filling Combobox")
-        for quality in record.resolutions:
-            # print(quality.itag,dir(quality))
-            # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
-            if quality.type == "video" and quality.is_progressive:
-                print("item", dir(quality))
-                element_video = {
-                    "type" : quality.type,
-                    "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}",
-                    "idtag": quality.itag
-                    # "text_video": "asd"
-                }
-                # elements_combo_box.append(element_video)
-                combo_box.addItem(element_video["text_video"], element_video["idtag"])
+        self.renderResolutions(record, row)
+        #creating combobox for Resolution cell
+        # combo_box = qt.QComboBox()
+        # print("Filling Combobox")
+        # for quality in record.resolutions:
+        #     # print(quality.itag,dir(quality))
+        #     # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
+        #     if quality.type == "video" and quality.is_progressive:
+        #         print("item", dir(quality))
+        #         element_video = {
+        #             "type" : quality.type,
+        #             "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}",
+        #             "idtag": quality.itag
+        #             # "text_video": "asd"
+        #         }
+        #         # elements_combo_box.append(element_video)
+        #         combo_box.addItem(element_video["text_video"], element_video["idtag"])
                 
-        print("\n")
-        # options = [item["text_video"] for item in elements_combo_box]
-        record.idTag = combo_box.itemData(0)
-        self.data.append(record)
+        # print("\n")
+        # # options = [item["text_video"] for item in elements_combo_box]
+        # record.idTag = combo_box.itemData(0)
+        # self.data.append(record)
         
-        combo_box.currentIndexChanged.connect(lambda index, row=row: self.on_combobox_changed(index,row))
+        # combo_box.currentIndexChanged.connect(lambda index, row=row: self.on_combobox_changed(index,row))
 
-        self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, combo_box)
+        # self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, combo_box)
+
+        self.renderCaptions(record,row)
+        self.data.append(record)
 
     def renderTitle(self, record: TableRecord, row: int):
         title = qt.QTableWidgetItem(record.title)
@@ -118,13 +125,63 @@ class TableToDownload(qt.QWidget):
         fileName.setToolTip(record.filename)
         self.table.setItem(row, self.HEADER_FILE_NAME_INDEX,fileName )
 
-    def on_combobox_changed(self, index: str, row: int):
+    def renderResolutions(self, record: TableRecord, row: int):
+        comboBox = qt.QComboBox()
+        for quality in record.resolutions:
+            # print(quality.itag,dir(quality))
+            # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
+            if quality.type == "video" and quality.is_progressive:
+                print("item", dir(quality))
+                element_video = {
+                    "type" : quality.type,
+                    "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}",
+                    "idtag": quality.itag
+                    # "text_video": "asd"
+                }
+                # elements_combo_box.append(element_video)
+                comboBox.addItem(element_video["text_video"], element_video["idtag"])
+        # options = [item["text_video"] for item in elements_combo_box]
+        record.idTag = comboBox.itemData(0)
+        
+        
+        comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_resolution_combobox_changed(index,row))
+
+        self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, comboBox)
+
+    def renderCaptions(self, record: TableRecord, row: int):
+        comboBox = qt.QComboBox()
+        print("Filling Combobox Captions")
+
+        comboBox.addItem("Sin subtítulos", 0)
+        for caption in record.captions:
+            element = {
+                "code": caption.code,
+                "text": caption.name
+            }
+            comboBox.addItem(element["text"], element["code"])
+                
+        # set the first option as default option
+        record.langCode = comboBox.itemData(0)
+        
+        comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_captions_combobox_changed(index,row))
+
+        self.table.setCellWidget(row, self.HEADER_CAPTIONS_INDEX, comboBox)
+
+    def on_resolution_combobox_changed(self, index: str, row: int):
         comboBox = self.table.cellWidget(row,self.HEADER_RESOLUTION_INDEX)
         if comboBox is not None:
             value = comboBox.itemData(index)
             print(f"Combo cambió de valor. Index='{index}'. Value='{value}'")
             tableRecord = self.data[row]
             tableRecord.idTag = value
+
+    def on_captions_combobox_changed(self, index: str, row: int):
+        comboBox = self.table.cellWidget(row,self.HEADER_CAPTIONS_INDEX)
+        if comboBox is not None:
+            value = comboBox.itemData(index)
+            print(f"Combo cambió de valor. Index='{index}'. Value='{value}'")
+            tableRecord = self.data[row]
+            tableRecord.langCode = value
 
     def on_checkbox_changed(self,state :int, row: int, columnIndex:int):
         tableRecord = self.data[row]
