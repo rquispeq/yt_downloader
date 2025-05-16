@@ -2,7 +2,7 @@
 import os
 import re
 import unicodedata
-from PyQt5.QtCore import Qt, pyqtSignal
+# from PyQt5.QtCore import Qt, pyqtSignal
 import PyQt5.QtWidgets as qt
 from core.youtube_downloader import YouTubeDownloader
 from threads.video_loader_thread import VideoLoaderThread
@@ -48,10 +48,10 @@ class App(qt.QWidget):
             self.urlInputWidget.url_input.clear()
 
     # Posible migracion, para el widget UrlInputWidget
-    def check_url_exists(self,url):
-        return self.table_to_download.get_row_by_url(url)
+    def check_url_exists(self,url: str) -> bool:
+        return self.table_to_download.exist_row_by_url(url)
     
-    def load_video(self, url):
+    def load_video(self, url: str):
         print("loading video")
         self.loeader_thread = VideoLoaderThread(url)
         self.loeader_thread.video_loader.connect(self.video_loaded)
@@ -123,7 +123,7 @@ class App(qt.QWidget):
         self.layout.addWidget(group_box)
 
     # almost deprecated
-    def create_table_url(self, table_type):
+    def create_table_url(self, table_type: str) -> qt.QTableWidget:
         if table_type == "list":
             header = ("Selection", "Title", "URl code", "mp3","Skip Existed", "Resolution", "File Name")
         if table_type == "downloaded":
@@ -136,7 +136,7 @@ class App(qt.QWidget):
 
         return table
 
-    def setLayoutButtons(self):
+    def setLayoutButtons(self) -> qt.QHBoxLayout:
         layout_buttons = qt.QHBoxLayout()
 
         btn_open_folder = qt.QPushButton("Abrir carpeta de descargas")

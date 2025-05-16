@@ -52,7 +52,7 @@ class TableToDownload(qt.QWidget):
         self.tableLayout.addWidget(self.table)
         self.setLayout(self.tableLayout)
 
-    def set_columns(self,header):
+    def set_columns(self,header: tuple):
         self.table.setColumnCount(len(header))
         self.table.setHorizontalHeaderLabels(header)
 
@@ -173,7 +173,7 @@ class TableToDownload(qt.QWidget):
             tableRecord = self.newData[record.urlCode]
             tableRecord.langCode = value
 
-    def on_checkbox_changed(self,state :int, columnIndex:int, record):
+    def on_checkbox_changed(self,state :int, columnIndex:int, record: TableRecord):
         print("urlCode:", record.urlCode)
         tableRecord = self.newData[record.urlCode]
         if columnIndex == self.HEADER_SELECT_INDEX:
@@ -202,7 +202,7 @@ class TableToDownload(qt.QWidget):
     def get_row(self,index):
         print(self.data[index])
 
-    def get_row_by_url(self, url):
+    def exist_row_by_url(self, url) -> bool:
         for video in self.newData.values():
             if video.url == url:
                 return True
