@@ -10,16 +10,13 @@ class YouTubeDownloader:
     idTagSelected: int
     path_download: str
 
-    def __init__(self, url):
-        self.url = url
-        self.video = YouTube(url)
+    def __init__(self, video: YouTube):
+        self.url = video.watch_url
+        # self.video = YouTube(url)
+        self.video = video
         self.set_basic_info()
         self.idTagSelected = 0
         self.path_download = "C:/Users/Oghma/Videos"
-
-        print("captions del video")
-        print(vars(self.video.captions))
-        
 
     def get_title(self):
         return self.title
