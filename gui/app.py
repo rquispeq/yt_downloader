@@ -147,6 +147,7 @@ class App(qt.QWidget):
         #handlers
         btn_download_selected.clicked.connect(self.handle_download)
         btn_open_folder.clicked.connect(self.handle_open_folder)
+        btn_remove_selected.clicked.connect(self.handle_delete_selecteds)
 
         layout_buttons.addWidget(btn_open_folder)
         layout_buttons.addWidget(btn_download_selected)
@@ -161,7 +162,7 @@ class App(qt.QWidget):
         if len(data) == 0:
             print("nothing to download")
 
-        for video in data:
+        for video in data.values():
             print(video)
             print("descargando", video.url)
             # self.video_loaded_download(video, video_object)
@@ -170,6 +171,9 @@ class App(qt.QWidget):
 
     def handle_open_folder(self):
         os.startfile(self.path_download)
+
+    def handle_delete_selecteds(self):
+        self.table_to_download.delete_selecteds()
 
     # def load_video_to_download(self, url):
     #     self.loeader_thread = VideoLoaderThread(url)

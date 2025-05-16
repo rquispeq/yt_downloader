@@ -5,11 +5,15 @@ from gui.widgets.yt_checkbox_table import YTCheckboxTable
 from gui.models.table_record import TableRecord
 class TableToDownload(qt.QWidget):
 
+    #TODO: rename newData to data
+
     data: list[TableRecord]
+    newData: dict[str, TableRecord]
     
     def __init__(self):
         super().__init__()
-        self.data = []
+        # self.data = []
+        self.newData = {}
         self.tableLayout = qt.QHBoxLayout()
         self.table = qt.QTableWidget()
 
@@ -57,7 +61,7 @@ class TableToDownload(qt.QWidget):
         self.table.insertRow(row)
 
         #checkbox Selection
-        self.renderCheckBox(True, row, self.HEADER_SELECT_INDEX)
+        self.renderCheckBox(True, row, self.HEADER_SELECT_INDEX, record)
 
         #Title
         self.renderTitle(record, row)
@@ -66,7 +70,7 @@ class TableToDownload(qt.QWidget):
         self.renderUrlCode(record, row)
 
         #checkbox onlyMp3
-        self.renderCheckBox(False, row, self.HEADER_MP3_INDEX)
+        self.renderCheckBox(False, row, self.HEADER_MP3_INDEX, record)
 
         #Resolutions
         self.renderResolutions(record, row)
@@ -78,14 +82,15 @@ class TableToDownload(qt.QWidget):
         self.renderCaptions(record,row)
 
         #skip existed
-        self.renderCheckBox(True, row, self.HEADER_SKIP_EXISTED_INDEX)
+        self.renderCheckBox(True, row, self.HEADER_SKIP_EXISTED_INDEX, record)
 
-        self.data.append(record)
+        # self.data.append(record)
+        self.newData[record.urlCode] = record
 
-    def renderCheckBox(self,defaultValue: bool , row: int, column: int):
+    def renderCheckBox(self,defaultValue: bool , row: int, column: int, record: TableRecord):
         checkBoxContainer = YTCheckboxTable(defaultValue)
 
-        checkBoxContainer.checkbox.stateChanged.connect(lambda state, row=row, column=column: self.on_checkbox_changed(state,row, column))
+        checkBoxContainer.checkbox.stateChanged.connect(lambda state, column=column: self.on_checkbox_changed(state, column, record))
 
         self.table.setCellWidget(row, column, checkBoxContainer)
 
@@ -127,7 +132,7 @@ class TableToDownload(qt.QWidget):
         record.idTag = comboBox.itemData(0)
         
         
-        comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_resolution_combobox_changed(index,row))
+        comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_resolution_combobox_changed(index,row, record))
 
         self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, comboBox)
 
@@ -146,28 +151,31 @@ class TableToDownload(qt.QWidget):
         # set the first option as default option
         record.langCode = comboBox.itemData(0)
         
-        comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_captions_combobox_changed(index,row))
+        comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_captions_combobox_changed(index,row, record))
 
         self.table.setCellWidget(row, self.HEADER_CAPTIONS_INDEX, comboBox)
 
-    def on_resolution_combobox_changed(self, index: str, row: int):
+    def on_resolution_combobox_changed(self, index: str, row: int, record: TableRecord):
         comboBox = self.table.cellWidget(row,self.HEADER_RESOLUTION_INDEX)
         if comboBox is not None:
             value = comboBox.itemData(index)
             print(f"Combo cambió de valor. Index='{index}'. Value='{value}'")
-            tableRecord = self.data[row]
+            # tableRecord = self.data[row]
+            tableRecord = self.newData[record.urlCode]
             tableRecord.idTag = value
 
-    def on_captions_combobox_changed(self, index: str, row: int):
+    def on_captions_combobox_changed(self, index: str, row: int, record: TableRecord):
         comboBox = self.table.cellWidget(row,self.HEADER_CAPTIONS_INDEX)
         if comboBox is not None:
             value = comboBox.itemData(index)
             print(f"Combo cambió de valor. Index='{index}'. Value='{value}'")
-            tableRecord = self.data[row]
+            # tableRecord = self.data[row]
+            tableRecord = self.newData[record.urlCode]
             tableRecord.langCode = value
 
-    def on_checkbox_changed(self,state :int, row: int, columnIndex:int):
-        tableRecord = self.data[row]
+    def on_checkbox_changed(self,state :int, columnIndex:int, record):
+        print("urlCode:", record.urlCode)
+        tableRecord = self.newData[record.urlCode]
         if columnIndex == self.HEADER_SELECT_INDEX:
             print("change value for "+ self.HEADER_SELECT_LABEL)
             tableRecord.selection = state
@@ -178,16 +186,16 @@ class TableToDownload(qt.QWidget):
             print("change value for "+ self.HEADER_SKIP_EXISTED_LABEL)
             tableRecord.skipExisted = state
 
-    def get_all_data(self) -> list[TableRecord]:
-        return self.data
+    def get_all_data(self) -> dict[str,TableRecord]:
+        return self.newData
 
-    def get_selected_rows(self) -> list[TableRecord]:
+    def get_selected_rows(self) -> dict[str,TableRecord]:
         data = self.get_all_data()
-        data_filtered = []
-        for video in data:
+        data_filtered = {}
+        for video in data.values():
             print("video to filter", video)
             if video.selection == 2:
-                data_filtered.append(video)
+                data_filtered[video.urlCode] = video
 
         return data_filtered
     
@@ -195,9 +203,23 @@ class TableToDownload(qt.QWidget):
         print(self.data[index])
 
     def get_row_by_url(self, url):
-        for video in self.data:
+        for video in self.newData.values():
             if video.url == url:
                 return True
             
         return False
     
+    def delete_selecteds(self):
+        data = self.get_all_data()
+        rowsToRemove = []
+
+        for index, urlCode in enumerate(list(data.keys())):
+            element = self.newData[urlCode]
+            if element.selection == 2:
+                rowsToRemove.append(index)
+                del self.newData[urlCode]
+
+        for row in reversed(rowsToRemove):
+            self.table.removeRow(row)
+
+
