@@ -6,10 +6,12 @@ import unicodedata
 import PyQt5.QtWidgets as qt
 from core.youtube_downloader import YouTubeDownloader
 from threads.video_loader_thread import VideoLoaderThread
+from threads.download_video_thread import DownloaderVideoThread
 from gui.widgets.url_input_widget import UrlInputWidget
 from gui.widgets.table_to_download import TableToDownload
 from gui.models.table_record import TableRecord
 class App(qt.QWidget):
+    downloaderThread : DownloaderVideoThread 
     def __init__(self):
         super().__init__()
         self.list_download = {}
@@ -40,9 +42,11 @@ class App(qt.QWidget):
     # Posible migracion, para el widget UrlInputWidget
     def add_url(self):
         url = self.urlInputWidget.url_input.text().strip()
-        if self.check_url_exists(url):
-            print("URL found in list, skipped")
-            return
+
+        # TODO: delete this comment
+        # if self.check_url_exists(url):
+        #     print("URL found in list, skipped")
+        #     return
         self.load_video(url)
         if url:
             self.urlInputWidget.url_input.clear()
@@ -59,6 +63,9 @@ class App(qt.QWidget):
 
     def video_loaded(self, video: YouTubeDownloader):
         print("video cargado")
+        if self.check_url_exists(video.url):
+            print("URL found in list, skipped")
+            return
         self.create_record_url_list(video)
 
     def create_record_url_list(self, video: YouTubeDownloader):
@@ -112,7 +119,7 @@ class App(qt.QWidget):
         label_path = qt.QLabel("Download path: " + self.path_download)
         layout.addWidget(label_path)
 
-        self.table_to_download = TableToDownload()
+        self.table_to_download = TableToDownload(self.path_download)
         layout.addWidget(self.table_to_download)
 
         layout_buttons = self.setLayoutButtons()
@@ -156,18 +163,24 @@ class App(qt.QWidget):
         return layout_buttons
     
     def handle_download(self):
-        data = self.table_to_download.get_selected_rows()
-        # print("list_download",self.list_download)
-        print("selected rows to download", data)
-        if len(data) == 0:
-            print("nothing to download")
+        self.downloaderThread = DownloaderVideoThread(self.table_to_download, self.path_download)
 
-        for video in data.values():
-            print(video)
-            print("descargando", video.url)
-            # self.video_loaded_download(video, video_object)
-            video_object = video.downloader
-            self.video_loaded_download(video, video_object)
+        self.downloaderThread.video_loader.connect(self.video_loaded_download)
+
+        self.downloaderThread.start()
+        # data = self.table_to_download.download()
+        
+        # print("list_download",self.list_download)
+        # print("selected rows to download", data)
+        # if len(data) == 0:
+        #     print("nothing to download")
+
+        # for video in data.values():
+        #     print(video)
+        #     print("descargando", video.url)
+        #     # self.video_loaded_download(video, video_object)
+        #     video_object = video.downloader
+        #     self.video_loaded_download(video, video_object)
 
     def handle_open_folder(self):
         os.startfile(self.path_download)
@@ -180,10 +193,10 @@ class App(qt.QWidget):
     #     self.loeader_thread.video_loader.connect(self.video_loaded_download)
     #     self.loeader_thread.start()
 
-    def video_loaded_download(self, video: TableRecord, video_object: YouTubeDownloader):
+    def video_loaded_download(self, a: bool):
         # video_object.download_video(self.path_download, video.idTag)
-        video.download(self.path_download)
-        print("video descargado")
+        # video.download(self.path_download)
+        print("videos descargado")
 
     def create_table_url_processed_frame(self):
         group_box = qt.QGroupBox("URl processed")

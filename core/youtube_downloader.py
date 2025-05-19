@@ -16,7 +16,7 @@ class YouTubeDownloader:
         self.video = video
         self.set_basic_info()
         self.idTagSelected = 0
-        self.path_download = "C:/Users/Oghma/Videos"
+        # self.path_download = "C:/Users/Oghma/Videos"
 
     def get_title(self):
         return self.title

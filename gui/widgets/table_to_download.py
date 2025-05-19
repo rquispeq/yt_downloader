@@ -9,8 +9,9 @@ class TableToDownload(qt.QWidget):
 
     data: list[TableRecord]
     newData: dict[str, TableRecord]
+    pathDownload: str
     
-    def __init__(self):
+    def __init__(self, path_download: str):
         super().__init__()
         # self.data = []
         self.newData = {}
@@ -51,6 +52,7 @@ class TableToDownload(qt.QWidget):
 
         self.tableLayout.addWidget(self.table)
         self.setLayout(self.tableLayout)
+        self.pathDownload = path_download
 
     def set_columns(self,header: tuple):
         self.table.setColumnCount(len(header))
@@ -130,7 +132,6 @@ class TableToDownload(qt.QWidget):
                 comboBox.addItem(element_video["text_video"], element_video["idtag"])
         # options = [item["text_video"] for item in elements_combo_box]
         record.idTag = comboBox.itemData(0)
-        
         
         comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_resolution_combobox_changed(index,row, record))
 
@@ -222,4 +223,15 @@ class TableToDownload(qt.QWidget):
         for row in reversed(rowsToRemove):
             self.table.removeRow(row)
 
+    def download(self):
+        data = self.get_all_data()
+        if len(data) == 0:
+            print("No hay videos para descargar")
+            return
+        
+        for video in data.values():
+            print("descargando", video.url)
+            print("video to download", video)
+            video.download(video.path_download)
+            print("descarga terminada")
 
