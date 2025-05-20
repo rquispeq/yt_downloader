@@ -10,10 +10,6 @@ class DownloaderVideoThread(QThread):
         self.table = table
 
     def run(self):
-        # from pytubefix  import YouTube
-        # from core.youtube_downloader import YouTubeDownloader
         print("new thread to download video")
         self.table.download()
-        # self.video.download_video(path)
-        # yt = YouTubeDownloader(self.video)
         self.video_loader.emit(True)

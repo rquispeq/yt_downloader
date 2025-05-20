@@ -177,30 +177,12 @@ class App(qt.QWidget):
         self.downloaderThread.video_loader.connect(self.video_loaded_download)
 
         self.downloaderThread.start()
-        # data = self.table_to_download.download()
-        
-        # print("list_download",self.list_download)
-        # print("selected rows to download", data)
-        # if len(data) == 0:
-        #     print("nothing to download")
-
-        # for video in data.values():
-        #     print(video)
-        #     print("descargando", video.url)
-        #     # self.video_loaded_download(video, video_object)
-        #     video_object = video.downloader
-        #     self.video_loaded_download(video, video_object)
 
     def handle_open_folder(self):
         os.startfile(self.path_download)
 
     def handle_delete_selecteds(self):
         self.table_to_download.delete_selecteds()
-
-    # def load_video_to_download(self, url):
-    #     self.loeader_thread = VideoLoaderThread(url)
-    #     self.loeader_thread.video_loader.connect(self.video_loaded_download)
-    #     self.loeader_thread.start()
 
     def video_loaded_download(self, a: bool):
         # video_object.download_video(self.path_download, video.idTag)
