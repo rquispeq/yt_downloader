@@ -1,6 +1,10 @@
 import PyQt5.QtWidgets as qt
 from PyQt5.QtWidgets import QSizePolicy
 class UrlInputWidget(qt.QWidget):
+    
+    url_input: qt.QLineEdit
+    
+
     def __init__(self, callback):
         super().__init__()
         layout_url = qt.QVBoxLayout()

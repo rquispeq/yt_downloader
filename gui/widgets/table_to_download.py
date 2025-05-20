@@ -9,8 +9,29 @@ class TableToDownload(qt.QWidget):
 
     data: list[TableRecord]
     newData: dict[str, TableRecord]
+    tableLayout: qt.QHBoxLayout
+    table: qt.QTableWidget
+    headers: tuple
     pathDownload: str
-    
+
+    HEADER_SELECT_INDEX:  int
+    HEADER_TITLE_INDEX:  int
+    HEADER_URL_CODE_INDEX:  int
+    HEADER_MP3_INDEX:  int
+    HEADER_RESOLUTION_INDEX:  int
+    HEADER_FILE_NAME_INDEX:  int
+    HEADER_CAPTIONS_INDEX:  int
+    HEADER_SKIP_EXISTED_INDEX:  int
+
+    HEADER_SELECT_LABEL: str
+    HEADER_TITLE_LABEL: str
+    HEADER_URL_CODE_LABEL: str
+    HEADER_MP3_LABEL: str
+    HEADER_RESOLUTION_LABEL: str
+    HEADER_FILE_NAME_LABEL: str
+    HEADER_CAPTIONS_LABEL: str
+    HEADER_SKIP_EXISTED_LABEL: str
+        
     def __init__(self, path_download: str):
         super().__init__()
         # self.data = []

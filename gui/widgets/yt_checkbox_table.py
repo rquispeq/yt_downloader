@@ -2,6 +2,9 @@ from PyQt5.QtCore import Qt
 import PyQt5.QtWidgets as qt
 
 class YTCheckboxTable(qt.QWidget):
+
+    checkbox: qt.QCheckBox
+
     def __init__(self, checked: bool):
         super().__init__()
         self.checkbox = qt.QCheckBox()

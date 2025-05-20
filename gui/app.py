@@ -11,7 +11,16 @@ from gui.widgets.url_input_widget import UrlInputWidget
 from gui.widgets.table_to_download import TableToDownload
 from gui.models.table_record import TableRecord
 class App(qt.QWidget):
+
+    list_download: dict[str, TableRecord]
+    treeProcessed: list[TableRecord]
+    urlInputWidget: UrlInputWidget
+    table_to_download: TableToDownload
+    path_download: str
+    layout: qt.QVBoxLayout
     downloaderThread : DownloaderVideoThread 
+    loeader_thread: VideoLoaderThread
+
     def __init__(self):
         super().__init__()
         self.list_download = {}

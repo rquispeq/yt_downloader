@@ -12,11 +12,9 @@ class YouTubeDownloader:
 
     def __init__(self, video: YouTube):
         self.url = video.watch_url
-        # self.video = YouTube(url)
         self.video = video
         self.set_basic_info()
         self.idTagSelected = 0
-        # self.path_download = "C:/Users/Oghma/Videos"
 
     def get_title(self):
         return self.title
