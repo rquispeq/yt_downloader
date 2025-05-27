@@ -48,11 +48,15 @@ class YouTubeDownloader:
                 print("itag encontrado")
                 video_to_download = video
                 break
+
+            
         if video_to_download:
             video_to_download.download(output_path=path,filename=filename + "." + video_to_download.subtype,skip_existing=skipExisted)
         else:
             print("error")
             # raise Exception(f"No hay video en resolución {video["resolution"]}")
+
+        return True
 
     def downloadCaptions(self, path: str, lang_code: str) -> bool:
         #TODO: Only download by default in english (line 71). Have to change to the parameter lang_code

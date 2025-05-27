@@ -1,16 +1,18 @@
+import re
+import unicodedata
 import PyQt5.QtWidgets as qt
-from PyQt5.QtCore import QAbstractTableModel, Qt
+from PyQt5.QtCore import QAbstractTableModel, Qt, pyqtSignal
 import PyQt5.QtCore as qc
 from gui.widgets.yt_checkbox_table import YTCheckboxTable
 from gui.models.table_record import TableRecord
+from core.youtube_downloader import YouTubeDownloader
 class TableToDownload(qt.QWidget):
 
     #TODO: rename newData to data
-
     data: list[TableRecord]
     newData: dict[str, TableRecord]
     tableLayout: qt.QHBoxLayout
-    table: qt.QTableWidget
+    # table: qt.QTableWidget
     headers: tuple
     pathDownload: str
 
@@ -36,6 +38,7 @@ class TableToDownload(qt.QWidget):
         super().__init__()
         # self.data = []
         self.newData = {}
+        self.newDataList = []
         self.tableLayout = qt.QHBoxLayout()
         self.table = qt.QTableWidget()
 
@@ -49,6 +52,7 @@ class TableToDownload(qt.QWidget):
         self.HEADER_FILE_NAME_INDEX = 5
         self.HEADER_CAPTIONS_INDEX = 6
         self.HEADER_SKIP_EXISTED_INDEX = 7
+        self.HEADER_STATE_INDEX = 8
 
         self.HEADER_SELECT_LABEL = "Selection"
         self.HEADER_TITLE_LABEL = "Title"
@@ -58,6 +62,7 @@ class TableToDownload(qt.QWidget):
         self.HEADER_FILE_NAME_LABEL = "File Name"
         self.HEADER_CAPTIONS_LABEL = "Captions"
         self.HEADER_SKIP_EXISTED_LABEL = "Skip Existed"
+        self.HEADER_STATE_LABEL = "Estado"
 
         self.headers = (
             self.HEADER_SELECT_LABEL,
@@ -67,7 +72,8 @@ class TableToDownload(qt.QWidget):
             self.HEADER_RESOLUTION_LABEL,
             self.HEADER_FILE_NAME_LABEL,
             self.HEADER_CAPTIONS_LABEL,
-            self.HEADER_SKIP_EXISTED_LABEL
+            self.HEADER_SKIP_EXISTED_LABEL,
+            self.HEADER_STATE_LABEL
         )
         self.set_columns(self.headers)
 
@@ -75,13 +81,67 @@ class TableToDownload(qt.QWidget):
         self.setLayout(self.tableLayout)
         self.pathDownload = path_download
 
+    def setPathDownload(self, newPath: str):
+        self.pathDownload = newPath
+
     def set_columns(self,header: tuple):
         self.table.setColumnCount(len(header))
         self.table.setHorizontalHeaderLabels(header)
 
-    def add_row(self, record: TableRecord):
-        row = self.table.rowCount()
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(self.HEADER_TITLE_INDEX, qt.QHeaderView.Stretch) #type: ignore
+
+        # self.table.setColumnWidth(self.HEADER_TITLE_INDEX, 200)
+        self.table.setColumnWidth(self.HEADER_FILE_NAME_INDEX, 200)
+        self.table.setColumnWidth(self.HEADER_RESOLUTION_INDEX, 150)
+        self.table.setColumnWidth(self.HEADER_CAPTIONS_INDEX, 120)
+        self.table.setColumnWidth(self.HEADER_STATE_INDEX, 150)
+
+        
+
+    def createRecord(self, video: YouTubeDownloader):
+        filename =  self.safe_filename(video.get_title())
+        self.add_row(video, filename)
+        
+    def safe_filename(self,title: str) -> str:
+
+        # Normalizar
+        name = unicodedata.normalize("NFKD", title)
+
+        # Eliminar caracteres prohibidos
+        name = re.sub(r'[<>:"/\\|?*]', '_', name)
+
+        # Limpiar espacios y puntos al final
+        name = name.strip().rstrip('.')
+
+        # Evitar nombres reservados
+        reserved = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1,10)} | {f"LPT{i}" for i in range(1,10)}
+        if name.upper() in reserved:
+            name = f"_{name}"
+
+        # Limitar longitud
+        max_length = 100
+        if len(name) > max_length:
+            name = name[:max_length]
+
+        return f"{name}"
+
+    def add_row(self, video, filename):
+        row: int = self.table.rowCount()
         self.table.insertRow(row)
+
+        record = TableRecord(
+            selection=True,
+            title=video.get_title(),
+            urlCode=video.video_id,
+            url = video.url,
+            onlyMp3= False,
+            skipExisted= True,
+            idTag=0,
+            filename= filename,
+            object=video,
+            row=row
+        )
 
         #checkbox Selection
         self.renderCheckBox(True, row, self.HEADER_SELECT_INDEX, record)
@@ -107,8 +167,21 @@ class TableToDownload(qt.QWidget):
         #skip existed
         self.renderCheckBox(True, row, self.HEADER_SKIP_EXISTED_INDEX, record)
 
+        #state 
+        self.renderState(record, row)
+
         # self.data.append(record)
         self.newData[record.urlCode] = record
+
+        self.renderIndexRecords()
+
+    def renderState(self, record: TableRecord, row: int):
+        labelState = record.getState()
+        labelwidget = qt.QTableWidgetItem(labelState)
+        labelwidget.setToolTip(labelState)
+        flags = labelwidget.flags() & ~Qt.ItemFlag.ItemIsEditable
+        labelwidget.setFlags(flags) #type: ignore
+        self.table.setItem(row, self.HEADER_STATE_INDEX, labelwidget)
 
     def renderCheckBox(self,defaultValue: bool , row: int, column: int, record: TableRecord):
         checkBoxContainer = YTCheckboxTable(defaultValue)
@@ -198,15 +271,18 @@ class TableToDownload(qt.QWidget):
     def on_checkbox_changed(self,state :int, columnIndex:int, record: TableRecord):
         print("urlCode:", record.urlCode)
         tableRecord = self.newData[record.urlCode]
+        val = state == 2
         if columnIndex == self.HEADER_SELECT_INDEX:
             print("change value for "+ self.HEADER_SELECT_LABEL)
-            tableRecord.selection = state
+            tableRecord.setSelection(val)
         elif columnIndex == self.HEADER_MP3_INDEX:
             print("change value for "+ self.HEADER_MP3_LABEL)
-            tableRecord.onlyMp3 = state
+            # val = state == 2
+            tableRecord.setOnlyMp3(val)
         elif columnIndex == self.HEADER_SKIP_EXISTED_INDEX:
             print("change value for "+ self.HEADER_SKIP_EXISTED_LABEL)
-            tableRecord.skipExisted = state
+            # val = state == 2
+            tableRecord.setSkipExisted(val)
 
     def get_all_data(self) -> dict[str,TableRecord]:
         return self.newData
@@ -216,7 +292,7 @@ class TableToDownload(qt.QWidget):
         data_filtered = {}
         for video in data.values():
             print("video to filter", video)
-            if video.selection == 2:
+            if video.selection:
                 data_filtered[video.urlCode] = video
 
         return data_filtered
@@ -231,21 +307,24 @@ class TableToDownload(qt.QWidget):
             
         return False
     
-    def delete_selecteds(self):
-        data = self.get_all_data()
+    #method that is called by a Signal in class ToDownloadFrame
+    def on_delete_selecteds(self):
+        data = self.get_selected_rows()
         rowsToRemove = []
 
         for index, urlCode in enumerate(list(data.keys())):
             element = self.newData[urlCode]
-            if element.selection == 2:
+            if element.selection:
                 rowsToRemove.append(index)
                 del self.newData[urlCode]
 
         for row in reversed(rowsToRemove):
             self.table.removeRow(row)
 
-    def download(self):
-        data = self.get_all_data()
+        self.renderIndexRecords()
+
+    def download(self, video_loader_signal):
+        data = self.get_selected_rows()
         if len(data) == 0:
             print("No hay videos para descargar")
             return
@@ -253,6 +332,48 @@ class TableToDownload(qt.QWidget):
         for video in data.values():
             print("descargando", video.url)
             print("video to download", video)
-            video.download(video.path_download)
+            row = self.newDataList.index(video.urlCode)
+            video_loader_signal.emit(row, video.STATE_DOWNLOADING_LABEL)
+            video.setState(video.STATE_DOWNLOADING)
+
+            video.download(self.pathDownload)
+
+            video_loader_signal.emit(row, video.STATE_DOWNLOADED_LABEL)
+            video.setState(video.STATE_DOWNLOADED)
+
             print("descarga terminada")
+
+    def changeStateRecord(self, row: int, newState: str):
+        cell = self.table.item(row, self.HEADER_STATE_INDEX)
+        cell.setText(newState) #type: ignore
+        
+    def on_delete_url_processed(self):
+        data = self.get_all_data()
+        rowsToRemove = []
+
+        for index, urlCode in enumerate(list(data.keys())):
+            element = self.newData[urlCode]
+            if element.state == element.STATE_DOWNLOADED:
+                rowsToRemove.append(self.newDataList.index(element.urlCode))
+                del self.newData[urlCode]
+
+        for row in reversed(rowsToRemove):
+            self.table.removeRow(row)
+
+        self.renderIndexRecords()
+
+
+    def get_processed_rows(self) -> dict[str,TableRecord]:
+        data = self.get_all_data()
+        data_filtered = {}
+        for video in data.values():
+            print("video to filter", video)
+            if video.state == video.STATE_DOWNLOADED:
+                data_filtered[video.urlCode] = video
+
+        return data_filtered
+    
+    def renderIndexRecords(self):
+        self.newDataList = list(self.newData.keys())
+
 

@@ -4,12 +4,12 @@ from pytubefix import StreamQuery, CaptionQuery
 
 class TableRecord():
     #TODO: create sets and get and a way to manage thos checkbox to be True or false instead or 0 and 2 by PyQt5
-    selection : int
+    selection : bool
     title: str
     urlCode: str
     url: str
-    onlyMp3: int
-    skipExisted: int
+    onlyMp3: bool
+    skipExisted: bool
     idTag: int
     filename: str
     downloader: YouTubeDownloader
@@ -17,8 +17,37 @@ class TableRecord():
     path_download: str
     captions: CaptionQuery
     langCode: str
+    state: int
+    row: int
 
-    def __init__(self,*,selection: int = 2, title: str, urlCode: str, url: str, onlyMp3: int, skipExisted: int, idTag: int, filename: str, object: YouTubeDownloader) -> None:
+    def __init__(self,*,selection: bool = True, title: str, urlCode: str, url: str, onlyMp3: bool, skipExisted: bool, idTag: int, filename: str, object: YouTubeDownloader, row: int) -> None:
+
+        self.STATE_READY = 0
+        self.STATE_DOWNLOADING = 1
+        self.STATE_DOWNLOADED = 2
+        self.STATE_ERROR = 3
+        self.STATE_SKIPPED = 4
+        self.STATE_CANCELLED = 5
+        self.STATE_DOWNLOADING_CAPTIONS = 6
+
+        self.STATE_READY_LABEL = "Listo para descargar"
+        self.STATE_DOWNLOADING_LABEL ="Descargando"
+        self.STATE_DOWNLOADED_LABEL = "Descarga Completada"
+        self.STATE_ERROR_LABEL = "Error en la descarga"
+        self.STATE_SKIPPED_LABEL = "Omitido, el archivo ya existe"
+        self.STATE_CANCELLED_LABEL = "Cancelado"
+        self.STATE_DOWNLOADING_CAPTIONS_LABEL = "Descargando captions"
+
+        self.tuple_states = (
+            self.STATE_READY_LABEL,
+            self.STATE_DOWNLOADING_LABEL,
+            self.STATE_DOWNLOADED_LABEL,
+            self.STATE_ERROR_LABEL,
+            self.STATE_SKIPPED_LABEL,
+            self.STATE_CANCELLED_LABEL,
+            self.STATE_DOWNLOADING_CAPTIONS_LABEL
+        )
+        
         self.selection = selection
         self.title = title
         self.urlCode = urlCode
@@ -32,23 +61,38 @@ class TableRecord():
         self.path_download = "C:/Users/Oghma/Videos"
         self.captions = self.downloader.video.captions
         self.langCode = ""
+        # self.row = row
+        self.state = self.STATE_READY
 
     def download(self, path: str):
-        skip = False
 
-        if self.skipExisted == 2:
-            skip = True
-
-        if self.onlyMp3 != 2:
+        if not self.onlyMp3:
             print("descargando video")
-            self.downloader.download_video(path, self.idTag, self.filename, skip)
+            self.downloader.download_video(path, self.idTag, self.filename, self.skipExisted)
 
-        if self.onlyMp3 == 2:
+        if self.onlyMp3:
             print("descargando audio")
-            self.downloader.download_audio(self.path_download,0, self.filename, skipExisted=skip)
+            self.downloader.download_audio(self.path_download,0, self.filename, self.skipExisted)
 
         if self.langCode != 0 and self.langCode != "":
             print("descargando subtitulos")
             self.downloader.downloadCaptions(self.path_download,"en")
+
+            return True
+    
+    def setSelection(self, val: bool):
+        self.selection = val
+
+    def setOnlyMp3(self, val: bool):
+        self.onlyMp3 = val
+
+    def setSkipExisted(self, val: bool):
+        self.skipExisted = val
+
+    def getState(self):
+        return self.tuple_states[self.state]
+
+    def setState(self, newState: int):
+        self.state = newState
 
     # def validate_download(self):

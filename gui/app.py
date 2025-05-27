@@ -10,12 +10,14 @@ from threads.download_video_thread import DownloaderVideoThread
 from gui.widgets.url_input_widget import UrlInputWidget
 from gui.widgets.table_to_download import TableToDownload
 from gui.models.table_record import TableRecord
-class App(qt.QWidget):
+from gui.widgets.to_download_frame.layout_buttons import LayoutButtons
+from gui.widgets.to_download_frame.to_download_frame import ToDownloadFrame
+class App(qt.QMainWindow):
 
     list_download: dict[str, TableRecord]
     treeProcessed: list[TableRecord]
-    urlInputWidget: UrlInputWidget
-    table_to_download: TableToDownload
+    # urlInputWidget: UrlInputWidget
+    # table_to_download: TableToDownload
     path_download: str
     layout: qt.QVBoxLayout
     downloaderThread : DownloaderVideoThread 
@@ -26,117 +28,61 @@ class App(qt.QWidget):
         self.list_download = {}
         self.treeProcessed = []
         self.path_download = "C:/Users/Oghma/Videos"
+
+        central_widget = qt.QWidget()
+        self.layout = qt.QVBoxLayout(central_widget)
+
+        self.createMenu()
+
         self.set_screen()
         self.set_main_frame()
         self.set_input_frame()
         self.create_table_url_frame()
+        self.connect_signals_url_input_to_table_frame()
         self.create_table_url_processed_frame()
 
+        self.setCentralWidget(central_widget)
+
+    def createMenu(self):
+        menuBar: qt.QMenuBar = self.menuBar()
+        fileMenu = menuBar.addMenu("Achivo") #type: ignore
+
+        changePathAction = qt.QAction("Cambiar ubicación de descarga", self)
+        changePathAction.triggered.connect(self.changeDownloadPath)
+        fileMenu.addAction(changePathAction) #type: ignore
+
+    def changeDownloadPath(self):
+        newPath = qt.QFileDialog.getExistingDirectory(self, "Selecciona la carpeta de descarga")
+        if newPath:
+            self.path_download = newPath
+            self.toDownloadFrame.setPathDownload(self.path_download)
+
     def set_screen(self):
-        width = 1000
+        width = 1400
         height = 800
         self.setWindowTitle("Youtube Downloader")
         self.resize(width, height)
 
     def set_main_frame(self):
-        self.layout = qt.QVBoxLayout() #type: qt.QVBoxLayout
+        # self.layout = qt.QVBoxLayout() #type: qt.QVBoxLayout
         self.layout.setContentsMargins(20, 20, 20, 20)  # padding interno de 20px en todos los lados
 
-        self.setLayout(self.layout)
+        # self.setLayout(self.layout)
+
+        # centralWidget = qt.QWidget()
+        # self.setCentralWidget(centralWidget)
 
     def set_input_frame(self):
-        self.urlInputWidget = UrlInputWidget(callback=self.add_url)
+        self.urlInputWidget = UrlInputWidget()
         self.layout.addWidget(self.urlInputWidget)
 
-    # Posible migracion, para el widget UrlInputWidget
-    def add_url(self):
-        url = self.urlInputWidget.url_input.text().strip()
-
-        # TODO: delete this comment
-        # if self.check_url_exists(url):
-        #     print("URL found in list, skipped")
-        #     return
-        self.load_video(url)
-        if url:
-            self.urlInputWidget.url_input.clear()
-
-    # Posible migracion, para el widget UrlInputWidget
-    def check_url_exists(self,url: str) -> bool:
-        return self.table_to_download.exist_row_by_url(url)
-    
-    def load_video(self, url: str):
-        print("loading video")
-        self.loeader_thread = VideoLoaderThread(url)
-        self.loeader_thread.video_loader.connect(self.video_loaded)
-        self.loeader_thread.start()
-
-    def video_loaded(self, video: YouTubeDownloader):
-        print("video cargado")
-        if self.check_url_exists(video.url):
-            print("URL found in list, skipped")
-            return
-        self.create_record_url_list(video)
-
-    def create_record_url_list(self, video: YouTubeDownloader):
-
-        filename =  self.safe_filename(video.get_title())
-        tableRecord = TableRecord(
-            selection=2,
-            title=video.get_title(),
-            urlCode=video.video_id,
-            url = video.url,
-            onlyMp3= 0,
-            skipExisted= 2,
-            idTag=0,
-            filename= filename,
-            object=video
-            )
-
-        # print("streams", video.get_streams())
-        self.list_download[video.video_id] = tableRecord
-        self.table_to_download.add_row(tableRecord)
-
-    def safe_filename(self,title: str) -> str:
-
-        # Normalizar
-        name = unicodedata.normalize("NFKD", title)
-
-        # Eliminar caracteres prohibidos
-        name = re.sub(r'[<>:"/\\|?*]', '_', name)
-
-        # Limpiar espacios y puntos al final
-        name = name.strip().rstrip('.')
-
-        # Evitar nombres reservados
-        reserved = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1,10)} | {f"LPT{i}" for i in range(1,10)}
-        if name.upper() in reserved:
-            name = f"_{name}"
-
-        # Limitar longitud
-        max_length = 100
-        if len(name) > max_length:
-            name = name[:max_length]
-
-        return f"{name}"
+    def connect_signals_url_input_to_table_frame(self):
+        self.urlInputWidget.video_loader_signal.connect(self.toDownloadFrame.on_load_video)
 
     def create_table_url_frame(self):
-        group_box = qt.QGroupBox("URL list")
-        group_box.setMaximumHeight(400)
+        self.toDownloadFrame = ToDownloadFrame(self.path_download)
 
-        # self.table_to_download = self.create_table_url(table_type="list")
-        layout = qt.QVBoxLayout()
-        label_path = qt.QLabel("Download path: " + self.path_download)
-        layout.addWidget(label_path)
-
-        self.table_to_download = TableToDownload(self.path_download)
-        layout.addWidget(self.table_to_download)
-
-        layout_buttons = self.setLayoutButtons()
-        layout.addLayout(layout_buttons)
-
-        group_box.setLayout(layout)
-
-        self.layout.addWidget(group_box)
+        self.layout.addWidget(self.toDownloadFrame)
 
     # almost deprecated
     def create_table_url(self, table_type: str) -> qt.QTableWidget:
@@ -152,31 +98,14 @@ class App(qt.QWidget):
 
         return table
 
-    def setLayoutButtons(self) -> qt.QHBoxLayout:
-        layout_buttons = qt.QHBoxLayout()
+    # def handle_download(self):
+    #     self.downloaderThread = DownloaderVideoThread(self.table_to_download, self.path_download)
 
-        btn_open_folder = qt.QPushButton("Abrir carpeta de descargas")
-        btn_download_selected = qt.QPushButton("Descargar seleccionados")
-        btn_clear_processed_url = qt.QPushButton("Limpiar urls procesadas")
-        btn_remove_selected = qt.QPushButton("Eliminar seleccionados")
+    #     self.downloaderThread.video_loader.connect(self.video_loaded_download)
 
-        #handlers
-        btn_download_selected.clicked.connect(self.handle_download)
-        btn_open_folder.clicked.connect(self.handle_open_folder)
-        btn_remove_selected.clicked.connect(self.handle_delete_selecteds)
+    #     self.downloaderThread.video_loader_signal.connect(self.table_to_download.changeStateRecord)
 
-        layout_buttons.addWidget(btn_open_folder)
-        layout_buttons.addWidget(btn_download_selected)
-        layout_buttons.addWidget(btn_clear_processed_url)
-        layout_buttons.addWidget(btn_remove_selected)
-        return layout_buttons
-    
-    def handle_download(self):
-        self.downloaderThread = DownloaderVideoThread(self.table_to_download, self.path_download)
-
-        self.downloaderThread.video_loader.connect(self.video_loaded_download)
-
-        self.downloaderThread.start()
+    #     self.downloaderThread.start()
 
     def handle_open_folder(self):
         os.startfile(self.path_download)
