@@ -1,5 +1,6 @@
 from pytubefix import YouTube, StreamQuery, Stream, CaptionQuery
 import os
+import subprocess
 class YouTubeDownloader:
     url: str
     video: YouTube
@@ -31,7 +32,7 @@ class YouTubeDownloader:
         if audio_stream:
             filename = filename + "." + audio_stream.subtype
             print("descargando audiostream")
-            audio_stream.download(output_path=path,filename=filename,skip_existing=skipExisted)
+            return audio_stream.download(output_path=path,filename=filename,skip_existing=skipExisted)
         else:
             raise Exception("No audio stream available")
 
@@ -39,19 +40,28 @@ class YouTubeDownloader:
         # print("RESOLUTION TO DOWNLOAD",dir(self.get_streams()))
         # video_stream = self.get_streams().filter(res=resolution, progressive=True).first()
         video_stream = self.get_streams()
-        video_to_download = 0
+        video_to_download: Stream
         video: Stream
         for video in video_stream:
             print(video)
             print(video.itag)
             if idtag == video.itag: 
                 print("itag encontrado")
-                video_to_download = video
+                video_to_download: Stream = video
                 break
 
-            
+        
         if video_to_download:
-            video_to_download.download(output_path=path,filename=filename + "." + video_to_download.subtype,skip_existing=skipExisted)
+            # videoFilename: str = path + "/video." + video_to_download.subtype
+            videoFilePath = video_to_download.download(output_path=path,filename=filename+ "." + video_to_download.subtype,skip_existing=skipExisted)
+
+            if not video_to_download.is_progressive: 
+                streamAudio = self.get_streams().get_audio_only()
+
+                if streamAudio and videoFilePath:
+                    audioFilePath: str|None = self.download_audio(path, streamAudio.itag, filename, skipExisted)
+                    if audioFilePath:
+                        self.joinVideoAndAudio(videoFilePath,audioFilePath, path, filename)
         else:
             print("error")
             # raise Exception(f"No hay video en resolución {video["resolution"]}")
@@ -87,4 +97,27 @@ class YouTubeDownloader:
         self.video_id = self.video.video_id
         self.streams = self.video.streams
         self.captions = self.video.captions
+
+    def joinVideoAndAudio(self,videoPath: str, audioPath: str, path: str, filename: str):
+        print("creando un archivo de audio y video")
+
+        outTempPath = path + "/" + filename + "_temp.mp4"
+        outPath = path + "/" + filename + ".mp4"
+        
+        subprocess.run([
+            "ffmpeg", "-i", videoPath, "-i", audioPath,
+            "-c:v", "copy", "-c:a", "aac","-movflags", "+faststart", outTempPath
+        ], check=True)
+
+        if os.path.exists(videoPath):
+            os.remove(videoPath)
+
+        if os.path.exists(audioPath):
+            os.remove(audioPath)
+
+        if os.path.exists(outTempPath):
+            os.rename(outTempPath, outPath)
+
+        print("Video final descargado (unido video y audio)")
+
 

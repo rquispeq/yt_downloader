@@ -14,8 +14,8 @@ from gui.widgets.to_download_frame.layout_buttons import LayoutButtons
 from gui.widgets.to_download_frame.to_download_frame import ToDownloadFrame
 class App(qt.QMainWindow):
 
-    list_download: dict[str, TableRecord]
-    treeProcessed: list[TableRecord]
+    # list_download: dict[str, TableRecord] - DELETE
+    # treeProcessed: list[TableRecord] - DELETE
     # urlInputWidget: UrlInputWidget
     # table_to_download: TableToDownload
     path_download: str
@@ -25,8 +25,8 @@ class App(qt.QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.list_download = {}
-        self.treeProcessed = []
+        # self.list_download = {} - DELETE
+        # self.treeProcessed = [] - DELETE
         self.path_download = "C:/Users/Oghma/Videos"
 
         central_widget = qt.QWidget()
@@ -39,8 +39,7 @@ class App(qt.QMainWindow):
         self.set_input_frame()
         self.create_table_url_frame()
         self.connect_signals_url_input_to_table_frame()
-        self.create_table_url_processed_frame()
-
+        # self.create_table_url_processed_frame()
         self.setCentralWidget(central_widget)
 
     def createMenu(self):
@@ -59,7 +58,7 @@ class App(qt.QMainWindow):
 
     def set_screen(self):
         width = 1400
-        height = 800
+        height = 600
         self.setWindowTitle("Youtube Downloader")
         self.resize(width, height)
 
@@ -98,15 +97,6 @@ class App(qt.QMainWindow):
 
         return table
 
-    # def handle_download(self):
-    #     self.downloaderThread = DownloaderVideoThread(self.table_to_download, self.path_download)
-
-    #     self.downloaderThread.video_loader.connect(self.video_loaded_download)
-
-    #     self.downloaderThread.video_loader_signal.connect(self.table_to_download.changeStateRecord)
-
-    #     self.downloaderThread.start()
-
     def handle_open_folder(self):
         os.startfile(self.path_download)
 
@@ -114,8 +104,6 @@ class App(qt.QMainWindow):
         self.table_to_download.delete_selecteds()
 
     def video_loaded_download(self, a: bool):
-        # video_object.download_video(self.path_download, video.idTag)
-        # video.download(self.path_download)
         print("videos descargado")
 
     def create_table_url_processed_frame(self):

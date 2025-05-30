@@ -10,17 +10,20 @@ class TableRecord():
     url: str
     onlyMp3: bool
     skipExisted: bool
-    idTag: int
+    iVideoTag: int
+    iAudioTag: int
     filename: str
     downloader: YouTubeDownloader
-    resolutions: StreamQuery
+    streams: StreamQuery
     path_download: str
     captions: CaptionQuery
     langCode: str
     state: int
     row: int
 
-    def __init__(self,*,selection: bool = True, title: str, urlCode: str, url: str, onlyMp3: bool, skipExisted: bool, idTag: int, filename: str, object: YouTubeDownloader, row: int) -> None:
+    def __init__(self,*,selection: bool = True, title: str, urlCode: str,
+                 url: str, onlyMp3: bool, skipExisted: bool, iVideoTag: int,
+                 filename: str, object: YouTubeDownloader, row: int) -> None:
 
         self.STATE_READY = 0
         self.STATE_DOWNLOADING = 1
@@ -54,10 +57,11 @@ class TableRecord():
         self.url = url
         self.onlyMp3 = onlyMp3
         self.skipExisted = skipExisted
-        self.idTag = idTag
+        self.iVideoTag = iVideoTag
+        self.iAudioTag = 0
         self.filename = filename
         self.downloader = object
-        self.resolutions = object.get_streams()
+        self.streams = object.get_streams()
         self.path_download = "C:/Users/Oghma/Videos"
         self.captions = self.downloader.video.captions
         self.langCode = ""
@@ -68,7 +72,7 @@ class TableRecord():
 
         if not self.onlyMp3:
             print("descargando video")
-            self.downloader.download_video(path, self.idTag, self.filename, self.skipExisted)
+            self.downloader.download_video(path, self.iVideoTag, self.filename,self.skipExisted)
 
         if self.onlyMp3:
             print("descargando audio")

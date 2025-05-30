@@ -11,6 +11,7 @@ class TableToDownload(qt.QWidget):
     #TODO: rename newData to data
     data: list[TableRecord]
     newData: dict[str, TableRecord]
+    newDataList: list
     tableLayout: qt.QHBoxLayout
     # table: qt.QTableWidget
     headers: tuple
@@ -93,7 +94,7 @@ class TableToDownload(qt.QWidget):
 
         # self.table.setColumnWidth(self.HEADER_TITLE_INDEX, 200)
         self.table.setColumnWidth(self.HEADER_FILE_NAME_INDEX, 200)
-        self.table.setColumnWidth(self.HEADER_RESOLUTION_INDEX, 150)
+        self.table.setColumnWidth(self.HEADER_RESOLUTION_INDEX, 250)
         self.table.setColumnWidth(self.HEADER_CAPTIONS_INDEX, 120)
         self.table.setColumnWidth(self.HEADER_STATE_INDEX, 150)
 
@@ -137,7 +138,7 @@ class TableToDownload(qt.QWidget):
             url = video.url,
             onlyMp3= False,
             skipExisted= True,
-            idTag=0,
+            iVideoTag=0,
             filename= filename,
             object=video,
             row=row
@@ -211,21 +212,35 @@ class TableToDownload(qt.QWidget):
 
     def renderResolutions(self, record: TableRecord, row: int):
         comboBox = qt.QComboBox()
-        for quality in record.resolutions:
+        for quality in record.streams:
             # print(quality.itag,dir(quality))
             # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
-            if quality.type == "video" and quality.is_progressive:
-                print("item", dir(quality))
+            if quality.type == "video" and not record.onlyMp3 and quality.video_codec.startswith("av01"):
+                print("ITEM", vars(quality))
                 element_video = {
                     "type" : quality.type,
-                    "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype}",
+                    "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype} | {quality.filesize_mb}Mb",
+                    # "text_video": f"idtag: {quality.itag} / {quality.resolution}/{quality.fps}fps {quality.subtype} - {quality.video_codec}",
                     "idtag": quality.itag
-                    # "text_video": "asd"
                 }
                 # elements_combo_box.append(element_video)
                 comboBox.addItem(element_video["text_video"], element_video["idtag"])
+                print("\n")
+            elif quality.type == "audio" and record.onlyMp3 and quality.audio_codec.startswith("mp4a"):
+                print("audio", vars(quality))
+                if quality.type == "audio":
+                    element_video = {
+                        "type" : quality.type,
+                        "text_video" : f"{round(quality.bitrate/1000)}kbps {quality.subtype}",
+                        # "text_video" : f"idtag: {quality.itag} / {quality.bitrate/1000}kbps {quality.subtype} - {quality.audio_codec}",
+                        "idtag": quality.itag
+                        # "text_video": "asd"
+                    }
+                    # elements_combo_box.append(element_video)
+                    comboBox.addItem(element_video["text_video"], element_video["idtag"])
+                    print("\n")
         # options = [item["text_video"] for item in elements_combo_box]
-        record.idTag = comboBox.itemData(0)
+        record.iVideoTag = comboBox.itemData(0)
         
         comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_resolution_combobox_changed(index,row, record))
 
@@ -250,17 +265,21 @@ class TableToDownload(qt.QWidget):
 
         self.table.setCellWidget(row, self.HEADER_CAPTIONS_INDEX, comboBox)
 
-    def on_resolution_combobox_changed(self, index: str, row: int, record: TableRecord):
-        comboBox = self.table.cellWidget(row,self.HEADER_RESOLUTION_INDEX)
+    def on_resolution_combobox_changed(self, index: int, row: int, record: TableRecord):
+        comboBox: qt.QComboBox = self.table.cellWidget(row,self.HEADER_RESOLUTION_INDEX)
         if comboBox is not None:
             value = comboBox.itemData(index)
             print(f"Combo cambió de valor. Index='{index}'. Value='{value}'")
             # tableRecord = self.data[row]
             tableRecord = self.newData[record.urlCode]
-            tableRecord.idTag = value
 
-    def on_captions_combobox_changed(self, index: str, row: int, record: TableRecord):
-        comboBox = self.table.cellWidget(row,self.HEADER_CAPTIONS_INDEX)
+            if record.onlyMp3:
+                tableRecord.iAudioTag = value
+            else:
+                tableRecord.iVideoTag = value
+
+    def on_captions_combobox_changed(self, index: int, row: int, record: TableRecord):
+        comboBox: qt.QComboBox = self.table.cellWidget(row,self.HEADER_CAPTIONS_INDEX)
         if comboBox is not None:
             value = comboBox.itemData(index)
             print(f"Combo cambió de valor. Index='{index}'. Value='{value}'")
@@ -279,6 +298,7 @@ class TableToDownload(qt.QWidget):
             print("change value for "+ self.HEADER_MP3_LABEL)
             # val = state == 2
             tableRecord.setOnlyMp3(val)
+            self.renderResolutions(record, self.newDataList.index(record.urlCode))
         elif columnIndex == self.HEADER_SKIP_EXISTED_INDEX:
             print("change value for "+ self.HEADER_SKIP_EXISTED_LABEL)
             # val = state == 2
