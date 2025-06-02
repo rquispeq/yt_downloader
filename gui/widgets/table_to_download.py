@@ -350,22 +350,30 @@ class TableToDownload(qt.QWidget):
             return
         
         for video in data.values():
-            print("descargando", video.url)
             print("video to download", video)
             row = self.newDataList.index(video.urlCode)
             video_loader_signal.emit(row, video.STATE_DOWNLOADING_LABEL)
             video.setState(video.STATE_DOWNLOADING)
 
-            video.download(self.pathDownload)
+            exists = video.existsFile(self.pathDownload)
 
-            video_loader_signal.emit(row, video.STATE_DOWNLOADED_LABEL)
-            video.setState(video.STATE_DOWNLOADED)
+            if not exists or not video.skipExisted:
+                print("descargando", video.url)
+                video.download(self.pathDownload)
+                video_loader_signal.emit(row, video.STATE_DOWNLOADED_LABEL)
+                video.setState(video.STATE_DOWNLOADED)
+            else:
+                print("file exists, skipped")
+                video_loader_signal.emit(row, video.STATE_SKIPPED_LABEL)
+                video.setState(video.STATE_SKIPPED)
 
             print("descarga terminada")
 
     def changeStateRecord(self, row: int, newState: str):
         cell = self.table.item(row, self.HEADER_STATE_INDEX)
-        cell.setText(newState) #type: ignore
+        if cell:
+            cell.setText(newState)
+            cell.setToolTip(newState)
         
     def on_delete_url_processed(self):
         data = self.get_all_data()

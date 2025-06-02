@@ -59,7 +59,7 @@ class YouTubeDownloader:
                 streamAudio = self.get_streams().get_audio_only()
 
                 if streamAudio and videoFilePath:
-                    audioFilePath: str|None = self.download_audio(path, streamAudio.itag, filename, skipExisted)
+                    audioFilePath: str|None = self.download_audio(path, streamAudio.itag, filename + "audio", skipExisted)
                     if audioFilePath:
                         self.joinVideoAndAudio(videoFilePath,audioFilePath, path, filename)
         else:

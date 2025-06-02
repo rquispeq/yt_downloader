@@ -1,7 +1,7 @@
 
 from core.youtube_downloader import YouTubeDownloader
 from pytubefix import StreamQuery, CaptionQuery
-
+import os
 class TableRecord():
     #TODO: create sets and get and a way to manage thos checkbox to be True or false instead or 0 and 2 by PyQt5
     selection : bool
@@ -98,5 +98,11 @@ class TableRecord():
 
     def setState(self, newState: int):
         self.state = newState
+
+    def existsFile(self, path: str):
+        fullPath = path +"/" + self.filename + ".mp4"
+        exists =  os.path.isfile(fullPath)
+        return exists
+
 
     # def validate_download(self):
