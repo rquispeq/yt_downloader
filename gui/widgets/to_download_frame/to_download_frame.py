@@ -1,7 +1,10 @@
 import PyQt5.QtWidgets as qt
 from gui.widgets.table_to_download import TableToDownload
 from gui.widgets.to_download_frame.layout_buttons import LayoutButtons
+from PyQt5.QtCore import pyqtSignal
 class ToDownloadFrame(qt.QWidget):
+
+    musicModeSignal = pyqtSignal(bool)
 
     # table_to_download: TableToDownload
     # widgetButtons: LayoutButtons
@@ -27,6 +30,7 @@ class ToDownloadFrame(qt.QWidget):
         layout.addWidget(self.widgetButtons)
 
         self.connect_signals_buttons_to_table()
+        self.connect_signal_to_table()
 
         groupBox.setLayout(layout)
         superLayout.addWidget(groupBox)
@@ -55,5 +59,6 @@ class ToDownloadFrame(qt.QWidget):
         self.pathDownload = newPath
         self.table_to_download.setPathDownload(self.pathDownload)
         self.labelPath.setText(self.pathDownload)
-        
-    
+
+    def connect_signal_to_table(self):
+        self.musicModeSignal.connect(self.table_to_download.musicMode)

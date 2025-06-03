@@ -22,12 +22,16 @@ class App(qt.QMainWindow):
     layout: qt.QVBoxLayout
     downloaderThread : DownloaderVideoThread 
     loeader_thread: VideoLoaderThread
+    musicMode: bool
+    toggleMusicModeAction: qt.QAction
 
     def __init__(self):
         super().__init__()
         # self.list_download = {} - DELETE
         # self.treeProcessed = [] - DELETE
         self.path_download = "C:/Users/Oghma/Videos"
+        self.musicMode = False
+        self.toggleMusicModeAction = qt.QAction("Music Mode", self)
 
         central_widget = qt.QWidget()
         self.layout = qt.QVBoxLayout(central_widget)
@@ -42,19 +46,36 @@ class App(qt.QMainWindow):
         # self.create_table_url_processed_frame()
         self.setCentralWidget(central_widget)
 
-    def createMenu(self):
-        menuBar: qt.QMenuBar = self.menuBar()
-        fileMenu = menuBar.addMenu("Achivo") #type: ignore
 
-        changePathAction = qt.QAction("Cambiar ubicación de descarga", self)
-        changePathAction.triggered.connect(self.changeDownloadPath)
-        fileMenu.addAction(changePathAction) #type: ignore
+    def createMenu(self):
+        menuBar = self.menuBar()
+        if menuBar: 
+            # File Option
+            fileMenu = menuBar.addMenu("Archivo") #type: ignore
+            assert fileMenu is not None
+
+            changePathAction = qt.QAction("Cambiar ubicación de descarga", self)
+            changePathAction.triggered.connect(self.changeDownloadPath)
+            fileMenu.addAction(changePathAction) #type: ignore
+
+            # Musice Mode Option
+            self.toggleMusicModeAction.setCheckable(True) # habilita la opcion de ser un check
+            self.toggleMusicModeAction.setChecked(False)
+            self.toggleMusicModeAction.triggered.connect(self.toggleMusicMode)
+            fileMenu.addAction(self.toggleMusicModeAction)
+
+            
 
     def changeDownloadPath(self):
         newPath = qt.QFileDialog.getExistingDirectory(self, "Selecciona la carpeta de descarga")
         if newPath:
             self.path_download = newPath
             self.toDownloadFrame.setPathDownload(self.path_download)
+
+    def toggleMusicMode(self):
+        print("setting MusicMode state")
+        self.musicMode = self.toggleMusicModeAction.isChecked()
+        self.toDownloadFrame.musicModeSignal.emit(self.musicMode)
 
     def set_screen(self):
         width = 1400

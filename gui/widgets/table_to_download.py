@@ -16,6 +16,7 @@ class TableToDownload(qt.QWidget):
     # table: qt.QTableWidget
     headers: tuple
     pathDownload: str
+    onlyMp3State: bool
 
     HEADER_SELECT_INDEX:  int
     HEADER_TITLE_INDEX:  int
@@ -42,6 +43,7 @@ class TableToDownload(qt.QWidget):
         self.newDataList = []
         self.tableLayout = qt.QHBoxLayout()
         self.table = qt.QTableWidget()
+        self.onlyMp3State = False
 
         self.table.setRowCount(0)
 
@@ -136,7 +138,7 @@ class TableToDownload(qt.QWidget):
             title=video.get_title(),
             urlCode=video.video_id,
             url = video.url,
-            onlyMp3= False,
+            onlyMp3= self.onlyMp3State,
             skipExisted= True,
             iVideoTag=0,
             filename= filename,
@@ -154,7 +156,7 @@ class TableToDownload(qt.QWidget):
         self.renderUrlCode(record, row)
 
         #checkbox onlyMp3
-        self.renderCheckBox(False, row, self.HEADER_MP3_INDEX, record)
+        self.renderCheckBox(self.onlyMp3State, row, self.HEADER_MP3_INDEX, record)
 
         #Resolutions
         self.renderResolutions(record, row)
@@ -403,5 +405,17 @@ class TableToDownload(qt.QWidget):
     
     def renderIndexRecords(self):
         self.newDataList = list(self.newData.keys())
+
+    def musicMode(self, state: bool):
+        self.onlyMp3State = state
+        print("changing checkbox for every record")
+        data = self.get_all_data()
+        # index = self.newDataList
+        for row, (key, value)  in enumerate(data.items()):
+            ytCheckBox: YTCheckboxTable = self.table.cellWidget(row, self.HEADER_MP3_INDEX)
+            if isinstance(ytCheckBox, YTCheckboxTable):
+                ytCheckBox.checkbox.setChecked(state)
+                value.setOnlyMp3(state)
+
 
 
