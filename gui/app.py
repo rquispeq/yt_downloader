@@ -12,6 +12,8 @@ from gui.widgets.table_to_download import TableToDownload
 from gui.models.table_record import TableRecord
 from gui.widgets.to_download_frame.layout_buttons import LayoutButtons
 from gui.widgets.to_download_frame.to_download_frame import ToDownloadFrame
+from utils.config_manager import ConfigManager
+from pathlib import Path
 class App(qt.QMainWindow):
 
     # list_download: dict[str, TableRecord] - DELETE
@@ -29,9 +31,12 @@ class App(qt.QMainWindow):
         super().__init__()
         # self.list_download = {} - DELETE
         # self.treeProcessed = [] - DELETE
-        self.path_download = "C:/Users/Oghma/Videos"
+        self.default_path = str(Path.home() / "Downloads")
         self.musicMode = False
         self.toggleMusicModeAction = qt.QAction("Music Mode", self)
+        self.config = ConfigManager()
+        self.path_download = self.config.get("download_path", self.default_path)
+        # self.config.set("download_path", self.path_download)
 
         central_widget = qt.QWidget()
         self.layout = qt.QVBoxLayout(central_widget)
@@ -64,13 +69,12 @@ class App(qt.QMainWindow):
             self.toggleMusicModeAction.triggered.connect(self.toggleMusicMode)
             fileMenu.addAction(self.toggleMusicModeAction)
 
-            
-
     def changeDownloadPath(self):
-        newPath = qt.QFileDialog.getExistingDirectory(self, "Selecciona la carpeta de descarga")
+        newPath = qt.QFileDialog.getExistingDirectory(self, "Selecciona la carpeta de descarga",directory=self.path_download)
         if newPath:
             self.path_download = newPath
             self.toDownloadFrame.setPathDownload(self.path_download)
+            self.config.set("download_path", newPath)
 
     def toggleMusicMode(self):
         print("setting MusicMode state")
