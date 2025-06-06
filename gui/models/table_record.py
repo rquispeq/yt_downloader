@@ -50,6 +50,14 @@ class TableRecord():
             self.STATE_CANCELLED_LABEL,
             self.STATE_DOWNLOADING_CAPTIONS_LABEL
         )
+
+        self.video_codec_avc1 = "avc1"
+        self.video_codec_av01 = "av01"
+        self.video_codec_mp4 = "mp4a"
+        self.video_codecs = (self.video_codec_avc1, self.video_codec_av01, self.video_codec_mp4)
+
+        self.audio_codec_mp4 = "mp4a"
+        self.audio_codecs = (self.audio_codec_mp4)
         
         self.selection = selection
         self.title = title
@@ -62,11 +70,12 @@ class TableRecord():
         self.filename = filename
         self.downloader = object
         self.streams = object.get_streams()
-        self.path_download = "C:/Users/Oghma/Videos"
+        # self.path_download = "C:/Users/Oghma/Videos"
         self.captions = self.downloader.video.captions
         self.langCode = ""
         # self.row = row
         self.state = self.STATE_READY
+        
 
     def download(self, path: str):
 
@@ -103,6 +112,32 @@ class TableRecord():
         fullPath = path +"/" + self.filename + ".mp4"
         exists =  os.path.isfile(fullPath)
         return exists
+    
+    def getCodecs(self):
+        codecs: dict[str, dict[str,int]] = {
+            "video_codecs": {
+                self.video_codec_av01: 0,
+                self.video_codec_avc1: 0,
+                self.video_codec_mp4: 0
 
-
-    # def validate_download(self):
+            },
+            "audio_codecs": {
+                self.audio_codec_mp4: 0
+            }
+        }
+        streams = self.streams
+        print("Codecs",vars(streams))
+        for stream in streams:
+            if stream.type == "video":
+                print(dir(stream))
+                if self.video_codec_av01 in stream.video_codec:
+                    codecs["video_codecs"][self.video_codec_av01] += 1
+                elif self.video_codec_avc1 in stream.video_codec:
+                    codecs["video_codecs"][self.video_codec_avc1] += 1
+                elif self.video_codec_mp4 in stream.video_codec:
+                    codecs["video_codecs"][self.video_codec_mp4] += 1
+            else:
+                if self.audio_codec_mp4 in stream.audio_codec:
+                    codecs["audio_codecs"][self.audio_codec_mp4] = +1
+                    
+        return codecs

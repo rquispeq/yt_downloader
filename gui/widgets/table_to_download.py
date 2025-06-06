@@ -6,6 +6,7 @@ import PyQt5.QtCore as qc
 from gui.widgets.yt_checkbox_table import YTCheckboxTable
 from gui.models.table_record import TableRecord
 from core.youtube_downloader import YouTubeDownloader
+from pytubefix import Stream
 class TableToDownload(qt.QWidget):
 
     #TODO: rename newData to data
@@ -214,10 +215,16 @@ class TableToDownload(qt.QWidget):
 
     def renderResolutions(self, record: TableRecord, row: int):
         comboBox = qt.QComboBox()
+        codecs = record.getCodecs()
+        video_codecs: dict[str,int] = codecs["video_codecs"]
+        videoCodec = max(video_codecs, key=video_codecs.get) #type: ignore
+
+        audio_codecs: dict[str,int] = codecs["audio_codecs"]
+        audioCodec = max(audio_codecs, key=audio_codecs.get) #type: ignore
         for quality in record.streams:
             # print(quality.itag,dir(quality))
             # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
-            if quality.type == "video" and not record.onlyMp3 and quality.video_codec.startswith("av01"):
+            if quality.type == "video" and not record.onlyMp3 and quality.video_codec.startswith(videoCodec):
                 print("ITEM", vars(quality))
                 element_video = {
                     "type" : quality.type,
@@ -228,7 +235,7 @@ class TableToDownload(qt.QWidget):
                 # elements_combo_box.append(element_video)
                 comboBox.addItem(element_video["text_video"], element_video["idtag"])
                 print("\n")
-            elif quality.type == "audio" and record.onlyMp3 and quality.audio_codec.startswith("mp4a"):
+            elif quality.type == "audio" and record.onlyMp3 and quality.audio_codec.startswith(audioCodec):
                 print("audio", vars(quality))
                 if quality.type == "audio":
                     element_video = {
