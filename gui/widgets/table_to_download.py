@@ -7,6 +7,7 @@ from gui.widgets.yt_checkbox_table import YTCheckboxTable
 from gui.models.table_record import TableRecord
 from core.youtube_downloader import YouTubeDownloader
 from pytubefix import Stream
+from utils.constants import DEFAULT_RESOLUTION
 class TableToDownload(qt.QWidget):
 
     #TODO: rename newData to data
@@ -39,12 +40,12 @@ class TableToDownload(qt.QWidget):
         
     def __init__(self, path_download: str):
         super().__init__()
-        # self.data = []
         self.newData = {}
         self.newDataList = []
         self.tableLayout = qt.QHBoxLayout()
         self.table = qt.QTableWidget()
         self.onlyMp3State = False
+        self.defaultResolutionVideo = ""
 
         self.table.setRowCount(0)
 
@@ -179,6 +180,10 @@ class TableToDownload(qt.QWidget):
 
         self.renderIndexRecords()
 
+    def setDefaultResolutionVideo(self, defaultValue: str):
+        self.defaultResolutionVideo = defaultValue
+        self.setNewDefaultResolution()
+
     def renderState(self, record: TableRecord, row: int):
         labelState = record.getState()
         labelwidget = qt.QTableWidgetItem(labelState)
@@ -221,20 +226,30 @@ class TableToDownload(qt.QWidget):
 
         audio_codecs: dict[str,int] = codecs["audio_codecs"]
         audioCodec = max(audio_codecs, key=audio_codecs.get) #type: ignore
+
+        defaultIndex = 0
+        index = 0
+        defaultIndexFound = False
         for quality in record.streams:
             # print(quality.itag,dir(quality))
             # TODO: hay videos que no tiene tipo av01 sino otro codec, debe crearse los elementos del combobox de manera que todos tengan el mismo codec disponible
             if quality.type == "video" and not record.onlyMp3 and quality.video_codec.startswith(videoCodec):
                 print("ITEM", vars(quality))
+
                 element_video = {
                     "type" : quality.type,
                     "text_video" : f"{quality.resolution}/{quality.fps}fps {quality.subtype} | {quality.filesize_mb}Mb",
                     # "text_video": f"idtag: {quality.itag} / {quality.resolution}/{quality.fps}fps {quality.subtype} - {quality.video_codec}",
                     "idtag": quality.itag
                 }
-                # elements_combo_box.append(element_video)
                 comboBox.addItem(element_video["text_video"], element_video["idtag"])
                 print("\n")
+
+                if quality.resolution == self.defaultResolutionVideo:
+                    defaultIndex = index
+                    defaultIndexFound = True
+
+                index += 1
             elif quality.type == "audio" and record.onlyMp3 and quality.audio_codec.startswith(audioCodec):
                 print("audio", vars(quality))
                 if quality.type == "audio":
@@ -248,9 +263,17 @@ class TableToDownload(qt.QWidget):
                     # elements_combo_box.append(element_video)
                     comboBox.addItem(element_video["text_video"], element_video["idtag"])
                     print("\n")
+
         # options = [item["text_video"] for item in elements_combo_box]
         record.iVideoTag = comboBox.itemData(0)
         
+        if not self.onlyMp3State:
+            if not defaultIndexFound or self.defaultResolutionVideo == "default":
+                defaultIndex = 0 
+
+            comboBox.setCurrentIndex(defaultIndex)
+            record.iVideoTag = comboBox.itemData(defaultIndex)
+
         comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_resolution_combobox_changed(index,row, record))
 
         self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, comboBox)
@@ -424,5 +447,26 @@ class TableToDownload(qt.QWidget):
                 ytCheckBox.checkbox.setChecked(state)
                 value.setOnlyMp3(state)
 
+    def setNewDefaultResolution(self):
+        data = self.get_all_data()
 
+        for rowIndex, urlCode in enumerate(data):
+            cell: qt.QComboBox = self.table.cellWidget(rowIndex, self.HEADER_RESOLUTION_INDEX)
+            if cell and isinstance(cell, qt.QComboBox):
+                print("cambiando la resolucion")
+
+                for i in range(cell.count()):
+                    optionText = cell.itemText(i)
+
+                    if self.defaultResolutionVideo == DEFAULT_RESOLUTION:
+                        cell.setCurrentIndex(0)
+                        break
+
+                    if self.defaultResolutionVideo in optionText:
+                        cell.setCurrentIndex(i)
+                        break
+
+                itag = cell.itemData(cell.currentIndex())
+                record = self.newData[urlCode]
+                record.iVideoTag = itag
 

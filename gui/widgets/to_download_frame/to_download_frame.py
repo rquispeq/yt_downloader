@@ -62,3 +62,8 @@ class ToDownloadFrame(qt.QWidget):
 
     def connect_signal_to_table(self):
         self.musicModeSignal.connect(self.table_to_download.musicMode)
+        # self.defaultResolutionSignal.connect(self.table_to_download.setDefaultResolutionVideo)
+
+    # SignalListener
+    def updateResolutions(self, value: str):
+        self.table_to_download.setDefaultResolutionVideo(value)
