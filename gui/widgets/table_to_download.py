@@ -102,8 +102,6 @@ class TableToDownload(qt.QWidget):
         self.table.setColumnWidth(self.HEADER_CAPTIONS_INDEX, 120)
         self.table.setColumnWidth(self.HEADER_STATE_INDEX, 150)
 
-        
-
     def createRecord(self, video: YouTubeDownloader):
         filename =  self.safe_filename(video.get_title())
         self.add_row(video, filename)
@@ -132,7 +130,7 @@ class TableToDownload(qt.QWidget):
         return f"{name}"
 
     def add_row(self, video, filename):
-        row: int = self.table.rowCount()
+        row = 0 #insert new elemento at top
         self.table.insertRow(row)
 
         record = TableRecord(
@@ -337,7 +335,12 @@ class TableToDownload(qt.QWidget):
             tableRecord.setSkipExisted(val)
 
     def get_all_data(self) -> dict[str,TableRecord]:
-        return self.newData
+        data = {}
+
+        for index, keyData in enumerate(self.newDataList):
+            data[keyData] = self.newData[keyData]
+        return data
+
 
     def get_selected_rows(self) -> dict[str,TableRecord]:
         data = self.get_all_data()
@@ -364,8 +367,9 @@ class TableToDownload(qt.QWidget):
         data = self.get_selected_rows()
         rowsToRemove = []
 
-        for index, urlCode in enumerate(list(data.keys())):
+        for urlCode in list(data.keys()):
             element = self.newData[urlCode]
+            index = self.newDataList.index(urlCode)
             if element.selection:
                 rowsToRemove.append(index)
                 del self.newData[urlCode]
@@ -434,7 +438,8 @@ class TableToDownload(qt.QWidget):
         return data_filtered
     
     def renderIndexRecords(self):
-        self.newDataList = list(self.newData.keys())
+        lastValue = list(self.newData.keys())[-1]
+        self.newDataList.insert(0, lastValue)
 
     def musicMode(self, state: bool):
         self.onlyMp3State = state
