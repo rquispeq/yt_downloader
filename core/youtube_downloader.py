@@ -109,8 +109,12 @@ class YouTubeDownloader:
         
         subprocess.run([
             "ffmpeg", "-i", videoPath, "-i", audioPath,
-            "-c:v", "copy", "-c:a", "aac","-movflags", "+faststart", outTempPath
-        ], check=True)
+            "-c:v", "copy", "-c:a", "aac","-movflags", "+faststart", outTempPath,
+            
+        ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW, check=True)
 
         if os.path.exists(videoPath):
             os.remove(videoPath)
