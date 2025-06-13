@@ -55,7 +55,6 @@ class App(qt.QMainWindow):
         self.connect_signals_to_table_frame()
         self.setCentralWidget(central_widget)
 
-
     def createMenu(self):
         menuBar = self.menuBar()
         if menuBar: 
@@ -114,7 +113,6 @@ class App(qt.QMainWindow):
             if action.data() == self.defaultResolutionVideo:
                 action.setChecked(True)
 
-
     def resolution_selected(self):
         #Deshabilita todas las opciones que no sean la elegida
         for action in self.acciones_res:
@@ -171,38 +169,3 @@ class App(qt.QMainWindow):
         self.toDownloadFrame = ToDownloadFrame(self.path_download)
 
         self.layout.addWidget(self.toDownloadFrame)
-
-    # almost deprecated
-    # def create_table_url(self, table_type: str) -> qt.QTableWidget:
-    #     if table_type == "list":
-    #         header = ("Selection", "Title", "URl code", "mp3","Skip Existed", "Resolution", "File Name")
-    #     if table_type == "downloaded":
-    #         header = ("Title","URL code","mp3", "Resolution", "File Name","State")
-        
-    #     table = qt.QTableWidget()
-    #     table.setRowCount(0)
-    #     table.setColumnCount(len(header))
-    #     table.setHorizontalHeaderLabels(header)
-
-    #     return table
-
-    # def handle_open_folder(self):
-    #     os.startfile(self.path_download)
-
-    # def handle_delete_selecteds(self):
-    #     self.table_to_download.delete_selecteds()
-
-    # def video_loaded_download(self, a: bool):
-    #     print("videos descargado")
-
-    # def create_table_url_processed_frame(self):
-    #     group_box = qt.QGroupBox("URl processed")
-    #     group_box.setMaximumHeight(400)
-    #     self.table_downloaded = self.create_table_url(table_type="downloaded")
-
-    #     layout = qt.QVBoxLayout()
-    #     layout.addWidget(self.table_downloaded)
-
-    #     group_box.setLayout(layout)
-
-    #     self.layout.addWidget(group_box)

@@ -438,8 +438,11 @@ class TableToDownload(qt.QWidget):
         return data_filtered
     
     def renderIndexRecords(self):
-        lastValue = list(self.newData.keys())[-1]
-        self.newDataList.insert(0, lastValue)
+        if len(self.newData) >=1:
+            lastValue = list(self.newData.keys())[-1]
+            self.newDataList.insert(0, lastValue)
+        else:
+            self.newDataList = []
 
     def musicMode(self, state: bool):
         self.onlyMp3State = state

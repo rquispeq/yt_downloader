@@ -4,6 +4,7 @@ from core.youtube_downloader import YouTubeDownloader
 
 class VideoLoaderThread(QThread):
     video_loader = pyqtSignal(object)
+    finishProcessSignal = pyqtSignal(bool)
 
     def __init__(self, url: str):
         super().__init__()
@@ -24,3 +25,5 @@ class VideoLoaderThread(QThread):
         except Exception as e:
             print("Error de carga de video pytubefix")
             self.video_loader.emit(None)
+            
+        self.finishProcessSignal.emit(True)

@@ -13,4 +13,4 @@ class DownloaderVideoThread(QThread):
     def run(self):
         print("new thread to download video")
         self.table.download(self.video_loader_signal)
-        # self.video_loader.emit(True)
+        self.video_loader.emit(True)
