@@ -27,7 +27,10 @@ class YouTubeDownloader:
         return self.captions
 
     def download_audio(self, path, idTag: int, filename: str, skipExisted = False):
-        audio_stream = self.video.streams.filter(only_audio=True).first()
+        if idTag == 0 :
+            audio_stream = self.video.streams.filter(only_audio=True).first()
+        else:
+            audio_stream = self.video.streams.get_by_itag(idTag)
         print("audio stream encontrado")
         if audio_stream:
             filename = filename + "." + audio_stream.subtype

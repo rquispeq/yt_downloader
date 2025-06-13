@@ -62,7 +62,7 @@ class TableToDownload(qt.QWidget):
         self.HEADER_SELECT_LABEL = "Selection"
         self.HEADER_TITLE_LABEL = "Title"
         self.HEADER_URL_CODE_LABEL = "URL Code"
-        self.HEADER_MP3_LABEL = "Only mp3"
+        self.HEADER_MP3_LABEL = "Only Audio"
         self.HEADER_RESOLUTION_LABEL = "Resolution"
         self.HEADER_FILE_NAME_LABEL = "File Name"
         self.HEADER_CAPTIONS_LABEL = "Captions"
@@ -256,14 +256,16 @@ class TableToDownload(qt.QWidget):
                         "text_video" : f"{round(quality.bitrate/1000)}kbps {quality.subtype}",
                         # "text_video" : f"idtag: {quality.itag} / {quality.bitrate/1000}kbps {quality.subtype} - {quality.audio_codec}",
                         "idtag": quality.itag
-                        # "text_video": "asd"
                     }
-                    # elements_combo_box.append(element_video)
                     comboBox.addItem(element_video["text_video"], element_video["idtag"])
                     print("\n")
 
         # options = [item["text_video"] for item in elements_combo_box]
-        record.iVideoTag = comboBox.itemData(0)
+        if record.onlyMp3:
+            record.iAudioTag = quality.itag #the last itag created in for
+            comboBox.setCurrentIndex(comboBox.count() - 1)
+        else:
+            record.iVideoTag = comboBox.itemData(0)
         
         if not self.onlyMp3State:
             if not defaultIndexFound or self.defaultResolutionVideo == "default":
@@ -273,6 +275,7 @@ class TableToDownload(qt.QWidget):
             record.iVideoTag = comboBox.itemData(defaultIndex)
 
         comboBox.currentIndexChanged.connect(lambda index, row=row: self.on_resolution_combobox_changed(index,row, record))
+
 
         self.table.setCellWidget(row, self.HEADER_RESOLUTION_INDEX, comboBox)
 

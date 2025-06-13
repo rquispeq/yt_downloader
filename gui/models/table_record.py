@@ -15,7 +15,6 @@ class TableRecord():
     filename: str
     downloader: YouTubeDownloader
     streams: StreamQuery
-    path_download: str
     captions: CaptionQuery
     langCode: str
     state: int
@@ -70,7 +69,6 @@ class TableRecord():
         self.filename = filename
         self.downloader = object
         self.streams = object.get_streams()
-        # self.path_download = "C:/Users/Oghma/Videos"
         self.captions = self.downloader.video.captions
         self.langCode = ""
         # self.row = row
@@ -85,11 +83,11 @@ class TableRecord():
 
         if self.onlyMp3:
             print("descargando audio")
-            self.downloader.download_audio(self.path_download,0, self.filename, self.skipExisted)
+            self.downloader.download_audio(path,self.iAudioTag, self.filename, self.skipExisted)
 
         if self.langCode != 0 and self.langCode != "":
             print("descargando subtitulos")
-            self.downloader.downloadCaptions(self.path_download,"en")
+            self.downloader.downloadCaptions(path,"en")
 
             return True
     
