@@ -1,6 +1,13 @@
 from pytubefix import YouTube, StreamQuery, Stream, CaptionQuery
 import os
 import subprocess
+import sys
+
+def _get_ffmpeg_path() -> str:
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, 'ffmpeg.exe')
+    return 'ffmpeg'
+
 class YouTubeDownloader:
     url: str
     video: YouTube
@@ -26,16 +33,26 @@ class YouTubeDownloader:
     def get_captions(self):
         return self.captions
 
-    def download_audio(self, path, idTag: int, filename: str, skipExisted = False):
-        if idTag == 0 :
-            audio_stream = self.video.streams.filter(only_audio=True).first()
+    def download_audio(self, path, idTag: int, filename: str, skipExisted = False, embed_metadata: bool = True):
+        if idTag == 0:
+            if embed_metadata:
+                audio_stream = self.video.streams.filter(only_audio=True, subtype='mp4').first()
+                if not audio_stream:
+                    audio_stream = self.video.streams.filter(only_audio=True).first()
+            else:
+                audio_stream = self.video.streams.filter(only_audio=True).first()
         else:
             audio_stream = self.video.streams.get_by_itag(idTag)
         print("audio stream encontrado")
         if audio_stream:
-            filename = filename + "." + audio_stream.subtype
+            filename_with_ext = filename + "." + audio_stream.subtype
+            target_path = os.path.join(path, filename_with_ext)
+            file_already_existed = os.path.exists(target_path)
             print("descargando audiostream")
-            return audio_stream.download(output_path=path,filename=filename,skip_existing=skipExisted)
+            download_path = audio_stream.download(output_path=path, filename=filename_with_ext, skip_existing=skipExisted)
+            if embed_metadata and download_path and not (skipExisted and file_already_existed):
+                self._embed_audio_metadata(download_path)
+            return download_path
         else:
             raise Exception("No audio stream available")
 
@@ -62,7 +79,7 @@ class YouTubeDownloader:
                 streamAudio = self.get_streams().get_audio_only()
 
                 if streamAudio and videoFilePath:
-                    audioFilePath: str|None = self.download_audio(path, streamAudio.itag, filename + "audio", skipExisted)
+                    audioFilePath: str|None = self.download_audio(path, streamAudio.itag, filename + "audio", skipExisted, embed_metadata=False)
                     if audioFilePath:
                         self.joinVideoAndAudio(videoFilePath,audioFilePath, path, filename)
         else:
@@ -104,14 +121,24 @@ class YouTubeDownloader:
     def joinVideoAndAudio(self,videoPath: str, audioPath: str, path: str, filename: str):
         print("creando un archivo de audio y video")
 
-        outTempPath = path + "/" + filename + "_temp.mp4"
-        outPath = path + "/" + filename + ".mp4"
-        
-        subprocess.run([
-            "ffmpeg", "-i", videoPath, "-i", audioPath,
-            "-c:v", "copy", "-c:a", "aac","-movflags", "+faststart", outTempPath,
-            
-        ],
+        outTempPath = os.path.join(path, filename + "_temp.mp4")
+        outPath = os.path.join(path, filename + ".mp4")
+
+        title = self.video.title.replace('\n', ' ').replace('\r', '').strip()
+        author = self.video.author.replace('\n', ' ').replace('\r', '').strip()
+
+        cmd = [
+            _get_ffmpeg_path(), "-y", "-i", videoPath, "-i", audioPath,
+            "-c:v", "copy", "-c:a", "aac", "-movflags", "+faststart",
+            "-metadata", f"title={title}",
+            "-metadata", f"artist={author}",
+            "-metadata", f"album={author}",
+        ]
+        if self.video.publish_date:
+            cmd += ["-metadata", f"date={self.video.publish_date.year}"]
+        cmd.append(outTempPath)
+
+        subprocess.run(cmd,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW, check=True)
@@ -122,9 +149,33 @@ class YouTubeDownloader:
         if os.path.exists(audioPath):
             os.remove(audioPath)
 
-        if os.path.exists(outTempPath):
-            os.rename(outTempPath, outPath)
+        os.replace(outTempPath, outPath)
 
         print("Video final descargado (unido video y audio)")
+
+    def _embed_audio_metadata(self, file_path: str):
+        base, ext = os.path.splitext(file_path)
+        temp_path = base + "_meta" + ext
+
+        title = self.video.title.replace('\n', ' ').replace('\r', '').strip()
+        author = self.video.author.replace('\n', ' ').replace('\r', '').strip()
+
+        cmd = [
+            _get_ffmpeg_path(), "-y", "-i", file_path,
+            "-c", "copy",
+            "-metadata", f"title={title}",
+            "-metadata", f"artist={author}",
+            "-metadata", f"album={author}",
+        ]
+        if self.video.publish_date:
+            cmd += ["-metadata", f"date={self.video.publish_date.year}"]
+        cmd.append(temp_path)
+
+        subprocess.run(cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW, check=True)
+
+        os.replace(temp_path, file_path)
 
 

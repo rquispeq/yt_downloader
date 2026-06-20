@@ -1,4 +1,3 @@
-import tkinter as tk
 from gui.app import App
 from PyQt5.QtWidgets import QApplication
 import sys
